@@ -144,7 +144,38 @@ void countTheCar() {
 }
 
 namespace {uint32_t bothClearAt=0,clearBeforePassage=0;bool wasBothClear=false;}
+namespace {
+struct ExitTiming {
+    uint32_t previousSample = 0, overlap = 0, firstB = 0;
+    bool previousBoth = false, sawB = false;
+
+    void observe(uint32_t currentMillis, bool rawA, bool rawB) {
+        // Integrate intervals between captured beam edges for the accepted passage.
+        if (gateDetectState == WAITING_FOR_CAR) {
+            overlap = 0;
+            sawB = false;
+        } else if (previousBoth) {
+            overlap += currentMillis - previousSample;
+        }
+        if (gateDetectState == BEAM_A_HIGH && rawB && !sawB) {
+            firstB = currentMillis - beamATripTime_ms;
+            sawB = true;
+        }
+        previousSample = currentMillis;
+        previousBoth = rawA && rawB;
+    }
+
+    void publish(unsigned long total) const {
+        char timing[64];
+        snprintf(timing, sizeof(timing), "%lu,%lu,%lu", (unsigned long)firstB,
+                 (unsigned long)overlap, total);
+        publishMQTT("msb/traffic/GateCounter/Sensors/lastExitTiming", timing, true);
+    }
+} exitTiming;
+}
+
 void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
+    exitTiming.observe(currentMillis, rawA, rawB);
     setCountEventMillis(currentMillis);
     if(!rawA && !rawB && !wasBothClear)bothClearAt=currentMillis;
     wasBothClear=!rawA && !rawB;
@@ -299,6 +330,7 @@ void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
                     publishMQTT(MQTT_PUB_TTP,String(timeToPassMS),true);
                     publishMQTT(MQTT_PUB_BETWEENCARS_MS,String(timeBetweenCars_ms),true);
                     setTrafficVehicleEvent(currentMillis,timeToPassMS,abFollow_ms,brokenDuration,timeBetweenCars_ms,clearBeforePassage);
+                    exitTiming.publish(timeToPassMS);
                     markMagneticBeamVehicle();countTheCar();
                     carPresentFlag=false;
                     gateDetectState = aBroken ? CAR_DETECTED : WAITING_FOR_CAR;

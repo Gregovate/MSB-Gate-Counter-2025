@@ -222,9 +222,13 @@ void getHourlyData() {
 }
 
 void saveDailyTotal() {
-    if(!sdAvailable)return;
     if (!countsReady()) return;
-    if (!persistCountState()) return; // Preserve exports when the checkpoint fails.
+    const bool sdSaved = persistCountState();
+    // A verified flash checkpoint is enough to publish even when SD export fails.
+    if (!sdSaved && !commitCountJournal()) return;
+    publishStateExitInPark();
+    if (!sdSaved || !sdAvailable) return;
+
     myFile = recordingOpen(fileName1, FILE_WRITE);
     if (myFile) {
         myFile.print(totalDailyCars);
@@ -233,10 +237,6 @@ void saveDailyTotal() {
         Serial.print(F("SD Card: Cannot open the file: "));
         Serial.println(fileName1);
     }
-
-    // GAL 25-11-24: Retained state publishes
-    publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
-    publishMQTT(MQTT_PUB_INPARK_CARS, occupancyText(),     true);
 }
 
 void saveShowTotal() {

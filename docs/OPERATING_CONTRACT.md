@@ -143,7 +143,13 @@ The provisional occupancy buckets are **0–100 LIGHT, 101–145 MODERATE, and 1
 
 ### Occupancy availability across traffic levels
 
-Quiet intervals are normal on Sunday–Thursday. A count can stay unchanged for minutes while a device continues to publish fresh samples. Car must refresh the dated entry reading even without a new passage. Gate must keep publishing its exit count and heartbeat even when it cannot validate the entrance reading. An online heartbeat alone does not establish that Gate accepted the latest entrance sample.
+Car owns the nightly entrance total. Each accepted entrance, reset and reconnect publishes an absolute retained total. Gate replaces its baseline with the latest dated value. Each eligible exit subtracts from that baseline, even during a long lull. Duplicate messages are idempotent. The two independent RTCs identify the local show date; message age alone cannot retire a nightly total.
+
+At local day change both devices close the prior day and clear daily counts. Their scheduled resets still run at independently configured offsets. Gate's reset clears its exits and preserves Car's accepted entrances. Season counts survive both daily resets. The firmware schedule validator requires the effective counting window to finish by midnight.
+
+On reboot each counter restores its own verified checkpoint and reset date before publishing counts. Gate obtains the retained official and live entrance snapshots on MQTT reconnect. An older timestamp for the same series or a previous date cannot overwrite the latest accepted value. Until the first matching snapshot arrives, Gate reports unknown. During a network outage its local exit log can still use the accepted baseline. Additional entrances during disconnection reach Gate with the next absolute snapshot. A physical passage during loss of device power cannot be reconstructed from these totals.
+
+The Show Controls sign traffic patch (commit 682d9abb5) checks MQTT availability separately and reads the existing count and traffic entities. A Gate balance can outlast its last entrance message; public guidance still needs online counters and current reports. The bridge's automatic closing sequence (461ce7176) is a separate schedule change. Neither sign patch changes the counter MQTT topics.
 
 The required HA recovery behavior and replay cases for slow nights, typical busy nights and heavier bursts are recorded in the [park captain runbook](https://github.com/Gregovate/MSB-Show-Controls/blob/main/docs/operator_runbook.md#cars-in-park-during-slow-and-busy-shows). The November 29 incident is the regression case. The calculated fallback is a release requirement pending implementation and verification.
 

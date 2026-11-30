@@ -8,13 +8,27 @@ String occupancyText() {
     if(!productionActive())return String(carCounterCars-totalDailyCars);
     const bool official = officialOccupancyNow();
     const auto& entrance = official ? lastEntrance : liveEntrance;
-    if(!mqttOnline() || !entrance.fresh(officialCountDate(),rtc.now().unixtime()))return "unknown";
-    return String(static_cast<int>(entrance.passages)-(official ? officialDailyPassages() : totalDailyCars));
+    int balance;
+    const int exits = official ? officialDailyPassages() : totalDailyCars;
+    if (!entrance.balance(officialCountDate(), exits, balance)) return "unknown";
+    return String(balance);
 }
 
 void publishMQTT(const char *topic, const String &message, bool retainFlag) {
     if (!countTopicPublishable(topic) || !mqttOnline()) return;
     mqtt_client.publish(topic,message.c_str(),retainFlag);
+    // HA can reconstruct the balance even if Gate missed the matching entry message.
+    // The delayed Gate reset must finish before official exits can be used as a baseline.
+    if (strcmp(topic, MQTT_PUB_EXIT_CARS) == 0 && productionActive() &&
+        flagDailyShowStartReset && officialCountsComplete && officialCountDate()) {
+        traffic::EntranceReading exits;
+        exits.date = officialCountDate();
+        exits.passages = officialDailyPassages();
+        exits.stamp = rtc.now().unixtime();
+        char payload[48];
+        exits.encode(payload);
+        mqtt_client.publish("msb/traffic/GateCounter/Cars/officialExitsDated", payload, true);
+    }
     start_MqttMillis=millis();
 }
 
@@ -46,6 +60,7 @@ void KeepMqttAlive() {
         String("{\"boot\":\"") + bootTimestamp +
         "\",\"now\":\"" + getRtcTimestamp() +
         "\",\"exit\":" + totalDailyCars +
+        ",\"entranceStamp\":" + String((officialOccupancyNow() ? lastEntrance : liveEntrance).stamp) +
         ",\"inpark\":" + (occupancyText()=="unknown" ? String("null") : occupancyText()) +
         ",\"rssi\":" + WiFi.RSSI() +
         "}",
