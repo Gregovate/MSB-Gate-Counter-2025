@@ -19,6 +19,9 @@ class MagneticDiagnostics(unittest.TestCase):
         normalized=text.replace('beamAPin','magSensorPin').replace('beamBPin','beamSensorPin')
         normalized=normalized.replace('    sampleMagneticDiagnostics(rawA, rawB);','')
         normalized=normalized.replace('                markMagneticBeamVehicle();','')
+        # Ignore only the two read-only telemetry hooks; pin the original detector body.
+        normalized=normalized.replace('exitTiming.observe(currentMillis, rawA, rawB);','')
+        normalized=normalized.replace('exitTiming.publish(timeToPassMS);','')
         hashes=dict(body_hashes(normalized))
         # .15 adds captured-time replay; magnetic service remains observational.
         expected=json.loads((ROOT/'tests/magnetic_detector_release15.json').read_text())

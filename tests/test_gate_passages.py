@@ -25,7 +25,10 @@ enum State{WAITING_FOR_CAR,BEAM_A_HIGH,BOTH_BEAMS_HIGH,CAR_DETECTED};State gateD
 struct SerialMock{template<class...T>void printf(const char*,T...){}template<class T>void println(T){}} Serial;
 struct File{operator bool(){return false;}template<class...T>void printf(const char*,T...){}void close(){}};
 String fileName10="trace";File recordingOpen(const String&,const char*){return {};}
-void publishMQTT(const char*,const String&,bool=false){}
+std::string lastTiming;
+void publishMQTT(const char* topic,const String& msg,bool=false){
+ if(std::string(topic)=="msb/traffic/GateCounter/Sensors/lastExitTiming")lastTiming=msg;
+}
 void sampleMagneticDiagnostics(bool,bool){}void markMagneticBeamVehicle(){}
 #define MQTT_PUB_BEAM_A_STATE "a"
 #define MQTT_PUB_BEAM_B_STATE "b"
@@ -52,7 +55,7 @@ int main(){
  unsigned beforeStall=totalDailyCars;
  for(unsigned i=0;i<100;++i){unsigned t=2000000+i*1300;captureForLater(t,1,0);captureForLater(t+200,1,1);captureForLater(t+900,0,1);captureForLater(t+1100,0,0);}
  ticks=2200000;detectCar();assert(totalDailyCars==int(beforeStall+100));
- assert(timeBetweenCars_ms==1300);
+ assert(timeBetweenCars_ms==1300);assert(lastTiming=="200,700,1100");
  std::cout<<"PASS: Gate 582-second hold, residual A, one count, 100 closely spaced cars and current-event spacing\n";
 }
 '''
