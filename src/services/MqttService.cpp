@@ -8,8 +8,10 @@ String occupancyText() {
     if(!productionActive())return String(carCounterCars-totalDailyCars);
     const bool official = officialOccupancyNow();
     const auto& entrance = official ? lastEntrance : liveEntrance;
-    if(!mqttOnline() || !entrance.fresh(officialCountDate(),rtc.now().unixtime()))return "unknown";
-    return String(static_cast<int>(entrance.passages)-(official ? officialDailyPassages() : totalDailyCars));
+    int balance;
+    const int exits = official ? officialDailyPassages() : totalDailyCars;
+    if (!entrance.balance(officialCountDate(), exits, balance)) return "unknown";
+    return String(balance);
 }
 
 void publishMQTT(const char *topic, const String &message, bool retainFlag) {

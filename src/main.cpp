@@ -124,7 +124,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.11.27.2";
+const char FWVersion[] = "26.11.29.2";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
