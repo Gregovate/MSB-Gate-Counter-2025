@@ -128,10 +128,6 @@ void countTheCar() {
         // ---- Event-driven state publishes (NEW tree) ----
         publishMQTT(MQTT_PUB_TIME, timeBuf);  // use the same timestamp string
 
-        publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
-        publishMQTT(MQTT_PUB_INPARK_CARS, occupancyText(),     true);
-        publishMQTT(MQTT_PUB_SHOWTOTAL,   String(totalShowCars),  true);
-
         publishMQTT(MQTT_PUB_BEAM_B_STATE, String(beamBState), true);
         publishMQTT(MQTT_PUB_BEAM_A_STATE, String(beamAState), true);
 

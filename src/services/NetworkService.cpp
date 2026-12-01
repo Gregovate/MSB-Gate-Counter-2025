@@ -1,5 +1,4 @@
 #include "traffic/Firmware.h"
-#include "traffic/DatedOccupancy.h"
 #include "secrets.h"
 
 // Extracted from the production baseline; behavior fixes are separate changes.
@@ -92,6 +91,7 @@ void MQTTreconnect() {
 
                 publishEnvironmentState(); // Same validity-aware reconnect state on both devices.
 
+                resetEntranceSubscription();
                 // retained core counts
                 publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
                 publishMQTT(MQTT_PUB_INPARK_CARS, occupancyText(),     true);
@@ -112,8 +112,6 @@ void MQTTreconnect() {
 
                 // Subscribe to necessary topics (NEW TREE)
                 mqtt_client.subscribe(MQTT_SUB_CC_ENTER_TOTAL);
-                mqtt_client.subscribe(traffic::datedEntryTopic);
-                mqtt_client.subscribe(traffic::liveEntryTopic);
                 mqtt_client.subscribe(MQTT_SUB_CC_SHOW_TOTAL);
                 mqtt_client.subscribe(MQTT_SUB_GATE_RESET_DAILY);
                 mqtt_client.subscribe(MQTT_SUB_GATE_RESET_SHOW);

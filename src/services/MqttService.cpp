@@ -1,34 +1,27 @@
 #include "traffic/Firmware.h"
-#include "traffic/DatedOccupancy.h"
 #include "traffic/MagneticDiagnostics.h"
 
 
-namespace { traffic::EntranceReading lastEntrance, liveEntrance; }
+namespace {
+bool awaitingRetained = true;
+uint32_t entranceDay = 0;
+uint32_t entranceStamp = 0;
+}
+
+void resetEntranceSubscription() {
+    awaitingRetained = true;
+    entranceDay = 0;
+    entranceStamp = 0;
+}
+
 String occupancyText() {
-    if(!productionActive())return String(carCounterCars-totalDailyCars);
-    const bool official = officialOccupancyNow();
-    const auto& entrance = official ? lastEntrance : liveEntrance;
-    int balance;
-    const int exits = official ? officialDailyPassages() : totalDailyCars;
-    if (!entrance.balance(officialCountDate(), exits, balance)) return "unknown";
-    return String(balance);
+    if (!entranceDay || entranceDay != officialCountDate()) return "unknown";
+    return String(carCounterCars - totalDailyCars);
 }
 
 void publishMQTT(const char *topic, const String &message, bool retainFlag) {
     if (!countTopicPublishable(topic) || !mqttOnline()) return;
     mqtt_client.publish(topic,message.c_str(),retainFlag);
-    // HA can reconstruct the balance even if Gate missed the matching entry message.
-    // The delayed Gate reset must finish before official exits can be used as a baseline.
-    if (strcmp(topic, MQTT_PUB_EXIT_CARS) == 0 && productionActive() &&
-        flagDailyShowStartReset && officialCountsComplete && officialCountDate()) {
-        traffic::EntranceReading exits;
-        exits.date = officialCountDate();
-        exits.passages = officialDailyPassages();
-        exits.stamp = rtc.now().unixtime();
-        char payload[48];
-        exits.encode(payload);
-        mqtt_client.publish("msb/traffic/GateCounter/Cars/officialExitsDated", payload, true);
-    }
     start_MqttMillis=millis();
 }
 
@@ -55,13 +48,14 @@ void KeepMqttAlive() {
     // ---- Heartbeat (retained, ONLY here) ----
     publishMQTT(MQTT_PUB_FIRMWARE, String(FWVersion), true);
 
+    const String balance = occupancyText();
     publishMQTT(
         MQTT_PUB_HEARTBEAT,
         String("{\"boot\":\"") + bootTimestamp +
         "\",\"now\":\"" + getRtcTimestamp() +
         "\",\"exit\":" + totalDailyCars +
-        ",\"entranceStamp\":" + String((officialOccupancyNow() ? lastEntrance : liveEntrance).stamp) +
-        ",\"inpark\":" + (occupancyText()=="unknown" ? String("null") : occupancyText()) +
+        ",\"entranceStamp\":" + String(entranceStamp) +
+        ",\"inpark\":" + (balance=="unknown" ? String("null") : balance) +
         ",\"rssi\":" + WiFi.RSSI() +
         "}",
         true
@@ -71,7 +65,7 @@ void KeepMqttAlive() {
 
     // ---- Retained core counts ----
     publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
-    publishMQTT(MQTT_PUB_INPARK_CARS, occupancyText(),     true);
+    publishMQTT(MQTT_PUB_INPARK_CARS, balance, true);
     publishMQTT(MQTT_PUB_SHOWTOTAL,   String(totalShowCars),  true);  // if you want it retained too
 
     // ---- WiFi diagnostics (retained, NEW TREE topics) ----
@@ -156,16 +150,21 @@ void callback(char* topic, byte* payload, unsigned int length) {
            applyDaysAnchor(season,anchor))flagDailyShowSummarySaved=false;
         return;
     }
-    if(command==traffic::datedEntryTopic || command==traffic::liveEntryTopic) {
-        auto& entrance = command==traffic::datedEntryTopic ? lastEntrance : liveEntrance;
-        if(entrance.accept(message,officialCountDate(),rtc.now().unixtime()))publishStateExitInPark();
-        return;
-    }
     if (topicIs(topic,MQTT_SUB_CC_ENTER_TOTAL)) {
-        if(productionActive())return;
-        uint32_t count=0;if (!parseCountCorrection(message,count)) return;
-        carCounterCars=count;inParkCars=carCounterCars-totalDailyCars;
-        publishStateExitInPark();return;
+        uint32_t count;
+        if (!parseCountCorrection(message, count)) return;
+        carCounterCars = count;
+        // The first delivery can be retained from before a reset. Car republishes
+        // its absolute total on every passage and heartbeat, including zero.
+        if (awaitingRetained) {
+            awaitingRetained = false;
+            return;
+        }
+        entranceDay = officialCountDate();
+        entranceStamp = entranceDay ? rtc.now().unixtime() : 0;
+        inParkCars = carCounterCars - totalDailyCars;
+        publishMQTT(MQTT_PUB_INPARK_CARS, entranceDay ? String(inParkCars) : String("unknown"), true);
+        return;
     }
     if (topicIs(topic,MQTT_SUB_LOGGING)) {
         if (strcmp(message,"1")==0) loggingEnabled=true;
