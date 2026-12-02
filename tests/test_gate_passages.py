@@ -25,10 +25,19 @@ enum State{WAITING_FOR_CAR,BEAM_A_HIGH,BOTH_BEAMS_HIGH,CAR_DETECTED};State gateD
 struct SerialMock{template<class...T>void printf(const char*,T...){}template<class T>void println(T){}} Serial;
 struct File{operator bool(){return false;}template<class...T>void printf(const char*,T...){}void close(){}};
 String fileName10="trace";File recordingOpen(const String&,const char*){return {};}
-std::string lastTiming;
+std::string lastTiming; unsigned brokenReports=0;
 void publishMQTT(const char* topic,const String& msg,bool=false){
+ if((std::string(topic)=="a" || std::string(topic)=="b") && msg=="1")++brokenReports;
  if(std::string(topic)=="msb/traffic/GateCounter/Sensors/lastExitTiming")lastTiming=msg;
 }
+bool failBeamWrite=false;
+bool mqttOnline(){return true;}
+struct BeamClient {
+ bool publish(const char* topic,const char* msg,bool retained){
+   if(failBeamWrite)return false;
+   publishMQTT(topic,String(msg),retained);return true;
+ }
+}mqtt_client;
 void sampleMagneticDiagnostics(bool,bool){}void markMagneticBeamVehicle(){}
 #define MQTT_PUB_BEAM_A_STATE "a"
 #define MQTT_PUB_BEAM_B_STATE "b"
@@ -52,10 +61,13 @@ int main(){
  for(unsigned i=0;i<100;++i)car(585000+i*1300);
  assert(totalDailyCars==101 && loggedBetween==1300 && !gateStuckAlarmActive);
  // All raw transitions arrive while foreground storage is stalled.
- unsigned beforeStall=totalDailyCars;
+ unsigned beforeStall=totalDailyCars; const auto beforeReports=brokenReports;assert(beforeReports>0);
  for(unsigned i=0;i<100;++i){unsigned t=2000000+i*1300;captureForLater(t,1,0);captureForLater(t+200,1,1);captureForLater(t+900,0,1);captureForLater(t+1100,0,0);}
  ticks=2200000;detectCar();assert(totalDailyCars==int(beforeStall+100));
- assert(timeBetweenCars_ms==1300);assert(lastTiming=="200,700,1100");
+ assert(timeBetweenCars_ms==1300);assert(lastTiming=="200,700,1100");assert(brokenReports==beforeReports);
+ sample(1,0,2300000);assert(lastBeamAState==1);
+ failBeamWrite=true;sample(0,0,2300400);assert(lastBeamAState==1);
+ failBeamWrite=false;detectCar();assert(lastBeamAState==0 && lastBeamBState==0);
  std::cout<<"PASS: Gate 582-second hold, residual A, one count, 100 closely spaced cars and current-event spacing\n";
 }
 '''

@@ -71,6 +71,7 @@ void MQTTreconnect() {
             // Attempt to connect using the current server's credentials
             Serial.printf("Trying MQTT server: %s:%d\n", mqtt_configs[i].server, mqtt_configs[i].port);
             if (pollMqttConnection(mqtt_configs[i].username, mqtt_configs[i].password)) {
+                lastBeamAState=lastBeamBState=-1; // Republish both physical levels on the next drain.
                 Serial.printf("Connected to MQTT server: %s\n", mqtt_configs[i].server);
                 
                 // Display connection status

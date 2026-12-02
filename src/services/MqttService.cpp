@@ -36,13 +36,16 @@ void publishMQTT(const char *topic, const String &message) {
 
 
 void KeepMqttAlive() {
+    detectCar(); // Service captured exits between heartbeat publication groups.
     publishMagneticDiagnostics();
     inParkCars=carCounterCars-totalDailyCars;
     publishTimingConfig();
     publishOperatingSettings();
     publishMQTT(MQTT_PUB_ALARM, gateStuckAlarmActive ? "ALARM_GATE_STUCK" : "CLEAR", true);
     publishHourlySnapshot();
+    detectCar();
     publishCountHealth();
+    detectCar();
     publishRecordingCalendar();
 
     // ---- Heartbeat (retained, ONLY here) ----

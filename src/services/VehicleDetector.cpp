@@ -30,7 +30,7 @@ void logSensorStates() {
 }
 
 void countTheCar() {
-    serviceCountState(); // Captured event date owns rollover, even after a stall.
+    serviceCountState(false); // Captured event date owns rollover, even after a stall.
     serviceEventReset(); // Apply an armed logical reset before this event increments.
     // A season transition must finish before we change its durable baseline.
     if (productionBlocked() || (!productionActive() && productionDateMatches()))return;
@@ -85,9 +85,9 @@ void countTheCar() {
     // Publish the accepted RAM count immediately. SD durability is reported
     // separately; a publication does not claim checkpoint success.
     publishMQTT(MQTT_PUB_EXIT_CARS, String(totalDailyCars), true);
+    publishMQTT(MQTT_PUB_INPARK_CARS,occupancyText(),true);
     publishMQTT(MQTT_PUB_SHOWTOTAL, String(totalShowCars), true);
     publishMQTT(hourlyTopic, String(hourlyCount[currentHour]), true);
-    publishMQTT(MQTT_PUB_INPARK_CARS,occupancyText(),true);
     publishMQTT(MQTT_PUB_TIME,timeBuf);
     persistCountState(); // SD projection follows immediate current-state publication.
     saveDailyTotal();
@@ -124,14 +124,6 @@ void countTheCar() {
         myFile.println(timeBetweenCars_ms);
 
         myFile.close();
-
-        // ---- Event-driven state publishes (NEW tree) ----
-        publishMQTT(MQTT_PUB_TIME, timeBuf);  // use the same timestamp string
-
-        publishMQTT(MQTT_PUB_BEAM_B_STATE, String(beamBState), true);
-        publishMQTT(MQTT_PUB_BEAM_A_STATE, String(beamAState), true);
-
-        publishMQTT(MQTT_PUB_TTP, String(timeToPassMS), true);
 
     } else {
         Serial.print(F("SD Card: Cannot open the file: "));
@@ -182,14 +174,15 @@ void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
     beamAState = (stableRawA == HIGH) ? 1 : 0;
     beamBState = (stableRawB == HIGH) ? 1 : 0;
 
-    // Publish stable state changes (same topics as now)
-    if (beamBState != lastBeamBState) {
-        lastBeamBState = beamBState;
-        publishMQTT(MQTT_PUB_BEAM_B_STATE, String(beamBState), true);
+    // Replay every captured edge through the detector below. A live beam tile
+    // may only show a debounced change that still agrees with the pin.
+    if (beamBState != lastBeamBState && digitalRead(beamBPin)==beamBState && mqttOnline() &&
+        mqtt_client.publish(MQTT_PUB_BEAM_B_STATE, beamBState ? "1" : "0", true)) {
+        lastBeamBState = beamBState; // Retry a failed clear on the next sample.
     }
-    if (beamAState != lastBeamAState) {
-        lastBeamAState = beamAState;
-        publishMQTT(MQTT_PUB_BEAM_A_STATE, String(beamAState), true);
+    if (beamAState != lastBeamAState && digitalRead(beamAPin)==beamAState && mqttOnline() &&
+        mqtt_client.publish(MQTT_PUB_BEAM_A_STATE, beamAState ? "1" : "0", true)) {
+        lastBeamAState = beamAState; // Retry a failed clear on the next sample.
     }
 
     bool aBroken = (beamAState == 1);

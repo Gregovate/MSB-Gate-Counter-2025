@@ -17,6 +17,8 @@ void saveShowTotal();
 void saveDayOfMonth();
 void saveDaysRunning();
 void saveHourlyCounts();
+void onHourlyCsvHeartbeat();
+void serviceHourlyCsv();
 void saveDailyShowSummary();
 void getSavedValuesOnReboot();
 void checkAndCreateFile(const String &fileName, const String &header = "");

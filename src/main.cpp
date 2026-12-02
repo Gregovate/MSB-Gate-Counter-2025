@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.01.2 — Defer hourly file exports and prioritize live exit reporting.
  * 26.11.27.2 — Restore all-day hourly MQTT counts and isolate production CSV exports.
  *
  * 26.11.27.1 — Restore daytime live passage counts and occupancy for field checks.
@@ -124,7 +125,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.01.1";
+const char FWVersion[] = "26.12.01.2";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
@@ -323,7 +324,13 @@ void loop() {
 
     ElegantOTA.loop();        // Keep OTA Updates Alive
 
-    updateDisplay();
+    // Refresh the clock once per second and show changed counts on the next loop.
+    static unsigned long lastFrame=0;
+    static int displayedExits=-1,displayedBalance=-1;
+    if (totalDailyCars!=displayedExits || inParkCars!=displayedBalance || millis()-lastFrame>=1000UL) {
+        displayedExits=totalDailyCars; displayedBalance=inParkCars; lastFrame=millis();
+        updateDisplay();
+    }
     detectCar();
 
     checkWiFiConnection();
@@ -337,10 +344,12 @@ void loop() {
 
     // Keep MQTT client alive and publish heartbeat on its own clock
     if (millis() - lastKeepAliveMillis >= (unsigned long)mqttKeepAlive * 1000UL) {
+        onHourlyCsvHeartbeat();
         KeepMqttAlive();
         lastKeepAliveMillis = millis();
     }
     serviceProductionSession();
     serviceTrafficJournal();
     detectCar();
+    serviceHourlyCsv();
 }
