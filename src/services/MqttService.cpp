@@ -3,15 +3,8 @@
 
 
 namespace {
-bool awaitingRetained = true;
 uint32_t entranceDay = 0;
 uint32_t entranceStamp = 0;
-}
-
-void resetEntranceSubscription() {
-    awaitingRetained = true;
-    entranceDay = 0;
-    entranceStamp = 0;
 }
 
 String occupancyText() {
@@ -157,12 +150,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
         uint32_t count;
         if (!parseCountCorrection(message, count)) return;
         carCounterCars = count;
-        // The first delivery can be retained from before a reset. Car republishes
-        // its absolute total on every passage and heartbeat, including zero.
-        if (awaitingRetained) {
-            awaitingRetained = false;
-            return;
-        }
+        // Car owns this retained absolute count, including its scheduled resets.
         entranceDay = officialCountDate();
         entranceStamp = entranceDay ? rtc.now().unixtime() : 0;
         inParkCars = carCounterCars - totalDailyCars;

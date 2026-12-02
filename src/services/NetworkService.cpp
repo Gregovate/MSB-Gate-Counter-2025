@@ -71,6 +71,11 @@ void MQTTreconnect() {
             // Attempt to connect using the current server's credentials
             Serial.printf("Trying MQTT server: %s:%d\n", mqtt_configs[i].server, mqtt_configs[i].port);
             if (pollMqttConnection(mqtt_configs[i].username, mqtt_configs[i].password)) {
+                // Subscribe before the reconnect snapshot so Gate can receive the retained total.
+                if (!mqtt_client.subscribe(MQTT_SUB_CC_ENTER_TOTAL)) {
+                    mqtt_client.disconnect();
+                    return; // Retry on the normal reconnect interval.
+                }
                 lastBeamAState=lastBeamBState=-1; // Republish both physical levels on the next drain.
                 Serial.printf("Connected to MQTT server: %s\n", mqtt_configs[i].server);
                 
@@ -92,7 +97,6 @@ void MQTTreconnect() {
 
                 publishEnvironmentState(); // Same validity-aware reconnect state on both devices.
 
-                resetEntranceSubscription();
                 // retained core counts
                 publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
                 publishMQTT(MQTT_PUB_INPARK_CARS, occupancyText(),     true);
@@ -112,7 +116,6 @@ void MQTTreconnect() {
                 );
 
                 // Subscribe to necessary topics (NEW TREE)
-                mqtt_client.subscribe(MQTT_SUB_CC_ENTER_TOTAL);
                 mqtt_client.subscribe(MQTT_SUB_CC_SHOW_TOTAL);
                 mqtt_client.subscribe(MQTT_SUB_GATE_RESET_DAILY);
                 mqtt_client.subscribe(MQTT_SUB_GATE_RESET_SHOW);

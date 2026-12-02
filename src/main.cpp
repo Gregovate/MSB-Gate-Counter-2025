@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.01.3 — Use the first retained entrance total and preserve same-day occupancy on reconnect.
  * 26.12.01.2 — Defer hourly file exports and prioritize live exit reporting.
  * 26.11.27.2 — Restore all-day hourly MQTT counts and isolate production CSV exports.
  *
@@ -125,7 +126,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.01.2";
+const char FWVersion[] = "26.12.01.3";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"

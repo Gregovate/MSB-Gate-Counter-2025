@@ -34,9 +34,10 @@ void publishMQTT(const char* topic,const String&,bool retained){
 ''' + validity + parser + 'void receive(const char* topic,const char* message){\n' + handler + r'''
 }
 int main(){
-    resetEntranceSubscription();
-    receive("EnterTotal","999"); // An old broker-retained number alone proves nothing.
     assert(occupancyText()=="unknown");
+    totalDailyCars=265;
+    receive("EnterTotal","293");
+    assert(occupancyText()=="28");
     totalDailyCars=96;
     receive("EnterTotal","100");
     assert(occupancyText()=="4");
@@ -56,8 +57,7 @@ int main(){
     assert(occupancyText()=="-4");
     receive("EnterTotal","3"); totalDailyCars=0;
     assert(occupancyText()=="3");
-    resetEntranceSubscription();
-    receive("EnterTotal","3"); assert(occupancyText()=="unknown");
+    // Reconnect and receive the same retained absolute total again.
     receive("EnterTotal","3"); assert(occupancyText()=="3");
 }
 '''

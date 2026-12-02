@@ -10,4 +10,3 @@ void publishStateExitInPark();
 void publishTimingConfig();
 void callback(char* topic, byte* payload, unsigned int length);
 String occupancyText();
-void resetEntranceSubscription();
