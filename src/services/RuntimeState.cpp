@@ -55,7 +55,7 @@ const int line5 = 42;
 const int line6 = 50;
 const int line7 = 53;
 WiFiMulti wifiMulti;
-WiFiClient espGateCounter;
+traffic::MqttSocket espGateCounter;
 uint16_t connectTimeOutPerAP=5000;
 PubSubClient mqtt_client(espGateCounter);
 unsigned long lastMsg = 0;

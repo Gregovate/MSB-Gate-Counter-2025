@@ -3,3 +3,4 @@
 
 // Service interface; definitions are compiled once in src/services.
 void updateDisplay();
+void drawExitCount();

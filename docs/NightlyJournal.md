@@ -7,3 +7,5 @@ A healthy empty journal has 3,250 slots across two banks. Vehicles, resets, corr
 Existing corrupt journals still require separate recovery. This schedule does not format flash or delete the SD archive. First-time test-to-production cutover is a separate explicit baseline workflow.
 
 The one-time December 3, 2026 recovery on the identified Gate is documented in [the incident record](incident-2026-12-02-gate.md#authorized-december-3-pre-show-archive). Its daytime permission ends at 4:30 PM local or once the repaired backlog has retired.
+
+The 26.12.03.5-review candidate performs each SD archive copy or readback in a worker. After all records verify and the original recovery receipt commits, routine retirement erases and verifies one 4 KiB flash sector on each eligible pass. Free slots in the retiring bank become available together after its last verified sector. Count checkpoints and the archive's on-disk format are unchanged.

@@ -13,7 +13,7 @@ class CountRecovery(unittest.TestCase):
         if not compiler: self.skipTest("g++ required for native fault-injection tests")
         source=(ROOT/"src/services/VehicleDetector.cpp").read_text(encoding="utf-8")
         body=re.search(r"void countTheCar\(\) \{.*?^\}", source, re.S|re.M).group(0)
-        harness='#define main recovery_scenarios\n#include "'+str(ROOT/"tests/count_recovery_test.cpp")+'"\n#undef main\n'+re.search(r'void recordOfficialVehicle\(\) \{.*?^\}',(ROOT/'src/services/ShowSummary.cpp').read_text(),re.S|re.M).group(0)+'\nvoid queuePassageExports(bool) {}\n'+body+\
+        harness='#define main recovery_scenarios\n#include "'+str(ROOT/"tests/count_recovery_test.cpp")+'"\n#undef main\n'+re.search(r'void recordOfficialVehicle\(\) \{.*?^\}',(ROOT/'src/services/ShowSummary.cpp').read_text(),re.S|re.M).group(0)+'\nvoid drawExitCount() {}\nvoid queuePassageExports(bool) {}\n'+body+\
             r"""
 int main() {
     legacy();
@@ -97,6 +97,7 @@ int main() {
     assert(disk[logPath].compare(0,seasonHistory.size(),seasonHistory)==0);
     auto appended=disk[logPath].substr(seasonHistory.size());
     assert(!appended.empty() && appended.back()=='\n' && appended.find('\n')==appended.size()-1);
+    assert(appended==std::string("2026-11-04 17:10:00, 100, 1, 99, 50, 1000\r\n"));
     showTime=false;
     countTheCar();
     assert(totalDailyCars==2 && totalShowCars==show+1 && officialDailyPassages()==1);

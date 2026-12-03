@@ -160,5 +160,10 @@ void MQTTreconnect() {
 void checkWiFiConnection() {
     if (WiFi.status()!=WL_CONNECTED) { setup_wifi();return; }
     if (!mqttOnline()) MQTTreconnect();
-    else mqtt_client.loop();
+    else serviceConnectedBroker();
+}
+
+void serviceConnectedBroker() {
+    espGateCounter.setReceiveLimit(mqtt_client.getBufferSize());
+    mqtt_client.loop();
 }

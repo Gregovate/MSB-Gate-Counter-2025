@@ -1,4 +1,5 @@
 #pragma once
+#include "MqttSocket.h"
 #include "Platform.h"
 #include "SeasonFolder.h"
 #include "DeviceConfig.h"
@@ -67,7 +68,7 @@ extern const int line5;
 extern const int line6;
 extern const int line7;
 extern WiFiMulti wifiMulti;
-extern WiFiClient espGateCounter;
+extern traffic::MqttSocket espGateCounter;
 extern uint16_t connectTimeOutPerAP;
 extern PubSubClient mqtt_client;
 extern unsigned long lastMsg;

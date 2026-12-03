@@ -84,7 +84,6 @@ void countTheCar() {
     // increase Show Count only when show is open
     if (recordPassage) recordOfficialVehicle();
 
-    const bool flashSaved = commitCountJournal();
 
     inParkCars = carCounterCars-totalDailyCars;
 
@@ -92,6 +91,8 @@ void countTheCar() {
     // separately; a publication does not claim checkpoint success.
     publishMQTT(MQTT_PUB_EXIT_CARS, String(totalDailyCars), true);
     publishMQTT(MQTT_PUB_INPARK_CARS,occupancyText(),true);
+    const bool flashSaved = commitCountJournal();
+    drawExitCount();
     publishMQTT(MQTT_PUB_SHOWTOTAL, String(totalShowCars), true);
     publishMQTT(hourlyTopic, String(hourlyCount[currentHour]), true);
     publishMQTT(MQTT_PUB_TIME,timeBuf);
@@ -103,38 +104,18 @@ void countTheCar() {
 
     inParkCars = carCounterCars - totalDailyCars;
 
-    // open file for writing Car Data
-    myFile = sdAvailable ? recordingOpen(fileName6, FILE_APPEND) : File();
-    if (myFile) {
-        // DateTime
-        myFile.print(timeBuf);
-        myFile.print(", ");
-
-        // TimeToPass_ms (A broken -> B cleared)
-        myFile.print(timeToPassMS);
-        myFile.print(", ");
-
-        // ExitDailyTotal
-        myFile.print(productionActive() ? officialDailyPassages() : totalDailyCars);
-        myFile.print(", ");
-
-        // InParkCars
-        myFile.print(occupancyText());
-        myFile.print(", ");
-
-        // AB_Follow_ms (A -> B follow time)
-        myFile.print(abFollow_ms);
-        myFile.print(", ");
-
-        // TimeBetweenCars_ms This car to previous car
-        myFile.println(timeBetweenCars_ms);
-
-        myFile.close();
-
-    } else {
-        Serial.print(F("SD Card: Cannot open the file: "));
-        Serial.println(fileName6);
-    }
+    // One append per eligible passage, regardless of the season file size.
+    // Keep the existing field order, spacing and Arduino println line ending.
+    char row[128];
+    const int length = snprintf(row, sizeof(row), "%s, %lu, %d, %s, %lu, %lu\r\n",
+        timeBuf, static_cast<unsigned long>(timeToPassMS),
+        productionActive() ? officialDailyPassages() : totalDailyCars, occupancyText().c_str(),
+        static_cast<unsigned long>(abFollow_ms), static_cast<unsigned long>(timeBetweenCars_ms));
+    File log = sdAvailable ? recordingOpen(fileName6, FILE_APPEND) : File();
+    const bool complete = log && length > 0 && size_t(length) < sizeof(row) &&
+        log.write(reinterpret_cast<const uint8_t*>(row), size_t(length)) == size_t(length);
+    log.close();
+    if (!complete) Serial.println(F("SD passage log append failed"));
 }
 
 namespace {uint32_t bothClearAt=0,clearBeforePassage=0;bool wasBothClear=false;}
@@ -312,23 +293,17 @@ void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
             if (!bBroken && carPresentFlag) {
                 unsigned long brokenDuration = currentMillis - bothBeamsBroken_ms;
 
-                publishMQTT(
-                    MQTT_COUNTER_LOG,
-                    "Beam B clear. Broken duration: " + String(brokenDuration) + " ms"
-                );
-                publishMQTT(MQTT_PUB_BEAM_B_BROKEN_MS, String(brokenDuration));
-
                 if (brokenDuration >= carDetectMS) {
                     timeToPassMS = currentMillis - beamATripTime_ms;
                     timeBetweenCars_ms = lastCarDetected_ms ? currentMillis-lastCarDetected_ms : 0;
                     lastCarDetected_ms = currentMillis;
-                    publishMQTT(MQTT_PUB_TTP,String(timeToPassMS),true);
-                    publishMQTT(MQTT_PUB_BETWEENCARS_MS,String(timeBetweenCars_ms),true);
                     setTrafficVehicleEvent(currentMillis,timeToPassMS,abFollow_ms,brokenDuration,timeBetweenCars_ms,clearBeforePassage);
-                    exitTiming.publish(timeToPassMS);
                     markMagneticBeamVehicle();countTheCar();
                     carPresentFlag=false;
                     gateDetectState = aBroken ? CAR_DETECTED : WAITING_FOR_CAR;
+                    publishMQTT(MQTT_PUB_TTP,String(timeToPassMS),true);
+                    publishMQTT(MQTT_PUB_BETWEENCARS_MS,String(timeBetweenCars_ms),true);
+                    exitTiming.publish(timeToPassMS);
                     publishMQTT(MQTT_COUNTER_LOG, "Changed state to Car Detected", false);
                 } else {
                     carPresentFlag = false;
@@ -336,6 +311,8 @@ void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
                     publishMQTT(MQTT_COUNTER_LOG, "No car detected (duration too short).");
                 }
 
+                publishMQTT(MQTT_PUB_BEAM_B_BROKEN_MS, String(brokenDuration));
+                publishMQTT(MQTT_COUNTER_LOG, "Beam B clear. Broken duration: " + String(brokenDuration) + " ms");
                 // Clear stuck alarm when event ends
                 if (gateStuckAlarmActive) {
                     publishMQTT(MQTT_PUB_ALARM, "CLEAR", true);
@@ -352,5 +329,16 @@ void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
     }
 }
 
-void detectCar(){serviceBeamCapture(debounceDelay,processBeamSample);}
+namespace {
+void replayGateSample(uint32_t at, bool a, bool b) {
+    // In the installed loop a continuously blocked B is sampled at the
+    // A-activation deadline. Preserve that transition in sparse IRQ replay.
+    if (gateDetectState == BEAM_A_HIGH && stableRawB) {
+        const uint32_t deadline = uint32_t(beamATripTime_ms) + minActivationDuration;
+        if (int32_t(at - deadline) > 0) processBeamSample(deadline, stableRawA, true);
+    }
+    processBeamSample(at,a,b);
+}
+}
+void detectCar(){serviceBeamCapture(debounceDelay,replayGateSample);}
 void resetBeamDetectorAfterLoss(){gateDetectState=CAR_DETECTED;carPresentFlag=false;}

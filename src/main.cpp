@@ -8,6 +8,8 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.03.5-review — Replay elapsed beam deadlines; publish live exits and draw the OLED before storage.
+ *                   Bound MQTT socket service, SD archive work and flash retirement; append each CSV row once.
  * 26.12.03.3 — Let the archive worker safely reclaim a full journal after a refused append.
  * 26.12.03.2 — Allow the verified Dec 3 pre-show catch-up on the repaired Gate only.
  *                Display scheduled and in-progress SD archiving with a neutral status.
@@ -131,7 +133,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.4-review";
+const char FWVersion[] = "26.12.03.5-review";
 
 #include "traffic/Firmware.h"
 #include <esp_mac.h>

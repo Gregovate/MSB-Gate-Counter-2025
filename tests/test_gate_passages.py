@@ -68,6 +68,21 @@ int main(){
  sample(1,0,2300000);assert(lastBeamAState==1);
  failBeamWrite=true;sample(0,0,2300400);assert(lastBeamAState==1);
  failBeamWrite=false;detectCar();assert(lastBeamAState==0 && lastBeamBState==0);
+ // A brief A-to-B approach stays blocked through both timing thresholds.
+ // Run once with ordinary repeated polls and once with no foreground polls.
+ const int baseline=totalDailyCars;
+ sample(1,0,2400000);sample(1,1,2400060); // B rises before the A minimum
+ sample(1,1,2400120);sample(0,0,2400800);
+ assert(totalDailyCars==baseline+1);
+ captureForLater(2410000,1,0);captureForLater(2410060,1,1);
+ captureForLater(2410800,0,0);ticks=2411000;detectCar();
+ assert(totalDailyCars==baseline+2);
+ for(unsigned i=0;i<100;++i){
+   unsigned t=2500000+i*10000;
+   captureForLater(t,1,0);captureForLater(t+60,1,1);
+   captureForLater(t+750,0,1);captureForLater(t+1200,0,0);
+ }
+ ticks=3500000;detectCar();assert(totalDailyCars==baseline+102 && loggedBetween==10000);
  std::cout<<"PASS: Gate 582-second hold, residual A, one count, 100 closely spaced cars and current-event spacing\n";
 }
 '''

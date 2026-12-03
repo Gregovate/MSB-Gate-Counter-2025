@@ -1,6 +1,16 @@
 #include "traffic/Firmware.h"
 
 // Extracted from the production baseline; behavior fixes are separate changes.
+void drawExitCount() {
+    // Paint only the two live rows at B-clear. The normal frame owns the clock
+    // and fault lines; this path does not read the RTC or the SD card.
+    display.fillRect(0,line4,128,line5-line4+8,BLACK);
+    display.setTextSize(1);display.setTextColor(WHITE);
+    display.setCursor(0,line4);display.printf("Exiting: %d",totalDailyCars);
+    display.setCursor(0,line5);display.printf("InPark: %s",occupancyText().c_str());
+    display.display();
+}
+
 void updateDisplay() {
     if (!countsReady()) {
         display.clearDisplay();

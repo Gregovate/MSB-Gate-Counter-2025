@@ -24,7 +24,7 @@ class MagneticDiagnostics(unittest.TestCase):
         normalized=normalized.replace('exitTiming.publish(timeToPassMS);','')
         hashes=dict(body_hashes(normalized))
         # .15 adds captured-time replay; magnetic service remains observational.
-        expected=json.loads((ROOT/'tests/magnetic_detector_release15.json').read_text())
+        expected=json.loads((ROOT/'tests/magnetic_detector_20261203.json').read_text())
         # The detector timing still uses the original pins and body. Dated and
         # undated accounting has its own reviewed production function pin.
         expected['countTheCar']=json.loads((ROOT/'tests/behavior_function_hashes.json').read_text())['countTheCar']
