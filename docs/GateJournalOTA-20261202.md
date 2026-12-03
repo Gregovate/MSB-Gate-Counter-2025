@@ -34,3 +34,7 @@ Get-Content "$gateFlash\manifest.json", "$gateFlash\analysis\report.json"
 ```
 
 Use the reports and records.csv to reconcile preserved snapshots against the December 2 SD evidence before choosing a repair or trusting a baseline. Capture alone does not restore journal health. No journal erase, format or count correction is authorized. The overnight production candidate cannot repair an existing rejected journal on its own.
+
+## Operator build evidence, December 2
+
+Greg's laptop built gate-journal-readback from 75e602f with ElegantOTAPro 3.1.4 and ESPAsyncWebServer 3.6.0. PlatformIO reported SUCCESS in 119.78 seconds, 43,792 bytes RAM and 781,365 bytes program flash. The output image was .pio/build/gate-journal-readback/firmware.bin. This transcript confirms compilation only. Diagnostic installation, remote return to production and flash-journal acquisition remain unverified.
