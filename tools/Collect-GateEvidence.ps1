@@ -2,7 +2,7 @@
 # With a card reader, -CardRoot E:\ also copies the full SD directory tree.
 [CmdletBinding()]
 param([string]$GateUrl = 'http://192.168.3.30', [string]$CardRoot, [switch]$WholeCard,
-      [string]$VerifyCollection, [string]$Destination = [Environment]::GetFolderPath('MyDocuments'))
+      [string]$VerifyCollection, [string]$Destination = (Join-Path $env:LOCALAPPDATA 'MSB-Recovery'))
 $ErrorActionPreference = 'Stop'
 # Inspect a previous network collection locally, even when the final status request failed.
 if ($VerifyCollection) {
@@ -51,6 +51,7 @@ if ($CardRoot) {
         throw 'Choose a destination outside the SD card.'
     }
 }
+[IO.Directory]::CreateDirectory($Destination) | Out-Null
 New-Item -ItemType Directory -Path $folder | Out-Null
 Write-Host "Saving to $folder"
 $manifest = Join-Path $folder 'manifest.csv'
