@@ -19,3 +19,7 @@ Car has the same foreground reclamation on the direct-occupancy branch. Its fiel
 ## Repair acceptance
 
 Keep archive verification bounded across loop iterations and avoid bulk storage work while counting. Maintain a single contiguous sequence range per bank under delayed or failed archive service. Preserve existing field data during recovery. Exercise repeated rotations with an archive backlog, slow and failed SD reads, reboots between appends and maintenance, and simultaneous passages and heartbeats. Confirm on ESP32 with season-sized storage before release.
+
+## December 3 SD collection at 09:29 local
+
+Gate ExitLog, nightly bucket and cumulative CSVs, and the dated closing snapshot agree on 315 official exits in buckets 89, 113, 108, 0, 5. Closing snapshot daily 316, season 3,924, official-complete true. Car recorded 382 official entries. The 67 difference does not establish the number or hour of missing exits. Gate USB capture and journal analysis are pending. Operator evidence folder: `CounterRecovery-Dec2-20261203-092933`.
