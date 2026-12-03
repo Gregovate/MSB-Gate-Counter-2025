@@ -74,3 +74,15 @@ Use the normal Gate project and application update. Check the live daily and sea
 Host validation used a read-only copy of the Gate repair image and three simulated daytime exits. At 804 free slots the worker verified 2,446 original and simulated records in the mock archive and archived the new checkpoint. Reopening the resulting copy retained daily 3, season 3,924, pending count and correction nonce, with 3,249 usable slots. A conflicting SD record blocked the first copy and preserved the flash bytes. The physical SD is verified by the device during the authorized run.
 
 Greg’s first field status after installing Gate 26.12.03.2 showed journal OK, archive ARCHIVING_BEFORE_SHOW, 804 free records, daily exits 3 and season exits 3,924. This confirms the daytime worker started on the installed Gate. Verified bank retirement and the final free-slot count are pending.
+
+## Monitoring the catch-up from the park network
+
+At 11:39:01 AM Central on December 3, Gate reported ARCHIVING_BEFORE_SHOW, journal OK, 803 free slots, daily exits 4 and season exits 3,924. A volunteer exited during the catch-up. The file manager showed SD available, count recovery ready and zero capture drops. The extra passage accounts for the change from 804 to 803 free slots. The time and readings alone do not establish the copying rate.
+
+The installed firmware exposes the last SD-verified sequence at `GET /occupancyJournal` in the `last` field. With no range parameters this reads the sequence from RAM. During ARCHIVING_BEFORE_SHOW an increase between readings shows forward progress, including when an existing SD record matched the flash record byte for byte. During VERIFYING_ARCHIVE the worker independently checks a bank before freeing it. The last sequence can hold steady through that phase. The file manager reports free space once the whole bank retires, and 26.12.03.2 does not expose a per-slot verification cursor.
+
+Read-only PowerShell check from the park laptop:
+
+```powershell
+(Invoke-RestMethod 'http://192.168.3.30/occupancyJournal' -TimeoutSec 10).last
+```
