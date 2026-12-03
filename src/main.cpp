@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.03.3 — Let the archive worker safely reclaim a full journal after a refused append.
  * 26.12.03.2 — Allow the verified Dec 3 pre-show catch-up on the repaired Gate only.
  *                Display scheduled and in-progress SD archiving with a neutral status.
  * 26.12.03.1 — Fix pending-count NVS namespace and preserve SD-only restore faults.
@@ -130,7 +131,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.2";
+const char FWVersion[] = "26.12.03.3";
 
 #include "traffic/Firmware.h"
 #include <esp_mac.h>
