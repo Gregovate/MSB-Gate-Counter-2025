@@ -2,8 +2,44 @@
 # With a card reader, -CardRoot E:\ also copies the full SD directory tree.
 [CmdletBinding()]
 param([string]$GateUrl = 'http://192.168.3.30', [string]$CardRoot, [switch]$WholeCard,
-      [string]$Destination = [Environment]::GetFolderPath('MyDocuments'))
+      [string]$VerifyCollection, [string]$Destination = [Environment]::GetFolderPath('MyDocuments'))
 $ErrorActionPreference = 'Stop'
+# Inspect a previous network collection locally, even when the final status request failed.
+if ($VerifyCollection) {
+    $prior = (Resolve-Path -LiteralPath $VerifyCollection).Path
+    $status = Get-Content -LiteralPath (Join-Path $prior 'status-before.json') -Raw | ConvertFrom-Json
+    $season = [string]$status.seasonFolder
+    if ($status.device -ne 'espGateCounter' -or $season -notmatch '^/GC/[0-9]{4}$') {
+        throw 'Unexpected Gate identity or season folder in saved status.'
+    }
+    $rows = @(Import-Csv -LiteralPath (Join-Path $prior 'manifest.csv') |
+        Where-Object { $_.Path -eq $season -or $_.Path.StartsWith("$season/") })
+    if (-not $rows.Count) { throw "No manifest entries for $season in $prior" }
+    $verified = 0
+    $issues = 0
+    $exitLog = "$season/ExitLog.csv"
+    $exitVerified = $false
+    foreach ($row in $rows) {
+        try {
+            if ($row.Result -ne 'Size verified against listing') { throw $row.Result }
+            $local = Join-Path (Join-Path $prior 'SD') $row.Path.TrimStart('/')
+            if ((Get-Item -LiteralPath $local).Length -ne [long]$row.Bytes) { throw 'Size mismatch' }
+            if ((Get-FileHash -LiteralPath $local).Hash -ne $row.SHA256) { throw 'Hash mismatch' }
+            $verified++
+            if ($row.Path -eq $exitLog) {
+                $exitVerified = $true
+                Write-Host "Verified exit log: $local"
+            }
+        } catch {
+            $issues++
+            Write-Warning "$($row.Path) - $($_.Exception.Message)"
+        }
+    }
+    if (-not $exitVerified) { Write-Warning "No verified copy of $exitLog" }
+    Write-Host "$season - $verified verified files, $issues manifest errors."
+    if ($issues -or -not $exitVerified) { exit 1 }
+    return
+}
 $folder = Join-Path $Destination ('GateEvidence-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
 if ($CardRoot) {
     $source = (Resolve-Path -LiteralPath $CardRoot).Path
@@ -106,9 +142,13 @@ if ($CardRoot) {
             }
         }
     } finally {
-        Get-GateText ('/changeDirectory?dir=' + [uri]::EscapeDataString($season)) | Out-Null
+        try {
+            Get-GateText ('/changeDirectory?dir=' + [uri]::EscapeDataString($season)) | Out-Null
+        } catch { Write-Warning "Could not return the file manager to $season. $($_.Exception.Message)" }
     }
-    Get-GateText '/storageStatus' | Set-Content -LiteralPath (Join-Path $folder 'status-after.json') -Encoding UTF8
+    try {
+        Get-GateText '/storageStatus' | Set-Content -LiteralPath (Join-Path $folder 'status-after.json') -Encoding UTF8
+    } catch { Write-Warning "Could not collect final Gate status. $($_.Exception.Message)" }
 }
 if ($failures) { throw "$failures file(s) failed. See $manifest. Successful copies were kept." }
 Write-Host "Collection finished: $folder"
