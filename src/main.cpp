@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.03.6-review — Stop daytime SD archiving and discard the authorized Gate backlog at boot.
  * 26.12.03.5-review — Replay elapsed beam deadlines; publish live exits and draw the OLED before storage.
  *                   Bound MQTT socket service, SD archive work and flash retirement; append each CSV row once.
  * 26.12.03.3 — Let the archive worker safely reclaim a full journal after a refused append.
@@ -133,18 +134,37 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.5-review";
+const char FWVersion[] = "26.12.03.6-review";
 
 #include "traffic/Firmware.h"
 #include <esp_mac.h>
 #include <mbedtls/sha256.h>
 #include "traffic/MagneticDiagnostics.h"
+#include "traffic/GateDec2Discard.h"
+#include "traffic/Esp32JournalPartition.h"
+
+static bool isRepairedGate();
+
+namespace {
+// Keep the scheduler available during the one-time boot discard. The beam
+// interrupt has already started; the live count writer has not opened yet.
+class GateBootPartition : public traffic::Esp32JournalPartition {
+public:
+    bool erase(uint32_t offset, size_t bytes) {
+        if (offset%4096 || bytes%4096) return false;
+        for (size_t done=0; done<bytes; done+=4096) {
+            if (!Esp32JournalPartition::erase(offset+done,4096)) return false;
+            delay(1);
+        }
+        return true;
+    }
+};
+}
 
 void setup() {
     Serial.begin(115200);
     pinMode(beamAPin, INPUT_PULLDOWN);pinMode(beamBPin, INPUT_PULLDOWN);
     initializeBeamCapture(beamAPin,beamBPin);
-    initializeTrafficJournal();
     initializeProductionSession();
     ElegantOTA.setAutoReboot(true);
     ElegantOTA.setFilesystemMode(false); // Internal data contains the traffic journal; firmware OTA remains enabled.
@@ -188,6 +208,20 @@ void setup() {
         } else {
         rtcReady = true;   // GAL 25-11-22
     }
+
+    // Use the hardware clock and factory MAC before opening the live writer.
+    // Every other boot skips this one-time incident operation.
+    if (rtcReady && !rtc.lostPower() && isRepairedGate()) {
+        const DateTime clock = rtc.now();
+        const unsigned minute = clock.hour()*60U + clock.minute();
+        if (clock.isValid() && clock.year()==2026 && clock.month()==12 && clock.day()==3 &&
+            minute>=6*60 && minute<16*60+30) {
+            GateBootPartition recoveryPartition;
+            if (recoveryPartition.begin() && !gate_dec2::clearRepairedHistory(recoveryPartition, clock.unixtime()))
+                Serial.println("Gate backlog discard incomplete; retained counts require a status check.");
+        }
+    }
+    initializeTrafficJournal();
 
     // Get NTP time from Time Server 
     configTzTime("CST6CDT,M3.2.0,M11.1.0", ntpServer);
@@ -375,12 +409,7 @@ void loop() {
         lastKeepAliveMillis = millis();
     }
     serviceProductionSession();
-    // One authorized field recovery. The worker rechecks the RTC before each SD operation.
-    static const JournalCatchUp decemberRecovery{20261203, 16*60+30, 1626, 4068};
-    static const bool repairedGate = isRepairedGate();
-    const bool catchUpToday = repairedGate && now.year()==2026 && now.month()==12 && now.day()==3 &&
-        currentTimeMinute>=360 && currentTimeMinute<decemberRecovery.stopMinute && !showTime && productionActive();
-    serviceTrafficJournal(catchUpToday ? &decemberRecovery : nullptr);
+    serviceTrafficJournal(); // Routine archiving is restricted to midnight–6 a.m.
     detectCar();
     servicePassageExports();
 }
