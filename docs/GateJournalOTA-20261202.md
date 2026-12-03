@@ -27,7 +27,7 @@ After the diagnostic is running, execute from the Gate repository:
 
 ```powershell
 $py = "$env:USERPROFILE\.platformio\penv\Scripts\python.exe"
-$gateFlash = Join-Path "$env:USERPROFILE\Documents" ("GateJournalOTA-" + (Get-Date -Format yyyyMMdd-HHmmss-fff))
+$gateFlash = Join-Path "$env:LOCALAPPDATA\MSB-Recovery" ("GateJournalOTA-" + (Get-Date -Format yyyyMMdd-HHmmss-fff))
 & $py .\tools\capture_gate_journal_ota.py $gateFlash
 if ($LASTEXITCODE -ne 0) { throw "Capture incomplete. Preserve $gateFlash." }
 Get-Content "$gateFlash\manifest.json", "$gateFlash\analysis\report.json"
