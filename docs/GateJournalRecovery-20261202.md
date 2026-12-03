@@ -13,7 +13,7 @@ Run in the Gate repository in PowerShell. Supply the confirmed Gate port at the 
 ```powershell
 $py = "$env:USERPROFILE\.platformio\penv\Scripts\python.exe"
 $port = Read-Host 'Physical Gate USB COM port (for example COM7)'
-$gateFlash = Join-Path "$env:USERPROFILE\Documents" ("GateFlash-" + (Get-Date -Format yyyyMMdd-HHmmss-fff))
+$gateFlash = Join-Path "$env:LOCALAPPDATA\MSB-Recovery" ("GateFlash-" + (Get-Date -Format yyyyMMdd-HHmmss-fff))
 & $py .\tools\gate_journal_evidence.py capture $port $gateFlash
 if ($LASTEXITCODE -ne 0) { throw "Capture incomplete. Keep $gateFlash for review." }
 & $py .\tools\gate_journal_evidence.py inspect "$gateFlash\gate-journal-working.bin" "$gateFlash\analysis"
