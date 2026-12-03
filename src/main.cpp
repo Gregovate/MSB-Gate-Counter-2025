@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.03.1 — Fix pending-count NVS namespace and preserve SD-only restore faults.
  * 26.12.02.1 — Archive and reclaim the flash journal only from midnight to 6 AM local time.
  * 26.12.01.3 — Use the first retained entrance total and preserve same-day occupancy on reconnect.
  * 26.12.01.2 — Defer hourly file exports and prioritize live exit reporting.
@@ -127,7 +128,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.02.1";
+const char FWVersion[] = "26.12.03.1";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
