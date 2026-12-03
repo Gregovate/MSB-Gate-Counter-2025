@@ -9,7 +9,7 @@ class RetainedEntrance(unittest.TestCase):
     def test_reconnect_closing_and_resets(self):
         root = Path(__file__).resolve().parents[1]
         source = (root / 'src/services/MqttService.cpp').read_text()
-        validity = source[source.index('namespace {'):source.index('void publishMQTT(')]
+        validity = source[source.index('namespace {'):source.index('namespace {\nbool dailyPending')]
         parser = source[source.index('bool parseCountCorrection'):source.index('void callback')]
         handler = source[source.index('    if (topicIs(topic,MQTT_SUB_CC_ENTER_TOTAL))'):
                          source.index('    if (topicIs(topic,MQTT_SUB_LOGGING))')]

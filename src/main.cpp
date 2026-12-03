@@ -131,7 +131,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.3";
+const char FWVersion[] = "26.12.03.4-review";
 
 #include "traffic/Firmware.h"
 #include <esp_mac.h>
@@ -330,6 +330,7 @@ static bool isRepairedGate() {
 
 void loop() {
     detectCar(); // Beam sampling precedes all foreground maintenance.
+    retryLiveCountPublish();
     updateRecordingCalendar();
     // Retry durable saves and roll full dates even when no vehicle arrives.
     serviceCountState();
@@ -379,5 +380,5 @@ void loop() {
         currentTimeMinute>=360 && currentTimeMinute<decemberRecovery.stopMinute && !showTime && productionActive();
     serviceTrafficJournal(catchUpToday ? &decemberRecovery : nullptr);
     detectCar();
-    serviceHourlyCsv();
+    servicePassageExports();
 }

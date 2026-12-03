@@ -1,6 +1,6 @@
 {
   "setup": "f8cbc003194cf6a4769c0c442e22673f0f0dff9091f6cb067550ab4bbde8b0db",
-  "loop": "16e170cf27ebd9b1450c04f73060e73e349566594f4f46387d267965e9f878dd",
+  "loop": "bbab19eb154e43c46cde5f19e3a49abeaea078ba0806a227a8fad7a40e74e9ea",
   "initializeBeamCapture": "91260d573bda69cd22002a8e0f86651eceec1e8b9c04270fbdde5df096330c2b",
   "serviceBeamCapture": "7b59cf6d98cb87913cdf1090752dac692d3ea422c6b86a2e52446037aed42a09",
   "publishBeamCaptureHealth": "d092a8b81b416d6ed37ce87e8ec77e55f2f11d0b9837544a35b91bf7ab9af107",
@@ -58,7 +58,7 @@
   "mqttConnectionBusy": "1943c8d5b7aae78ed568fba3fb17cb0cc546b4efb32cfd66534a77d4ec304f0d",
   "mqttOnline": "d42575a4772f48230c2fbb4f0188d154a754130951d04d67bb5ac7837e1faf15",
   "pollMqttConnection": "d3963a3e361a8059f6e5bacb3cf2bd50fb0abb67f1c7cc02581158b9f7d9f99d",
-  "publishMQTT/3": "e624679ff93e55797751ca367e4ccbe9868cc2bc90bb620a5f60088dfbbe3f97",
+  "publishMQTT/3": "aa627b77533e4c023331d8a9fc488d892ab940b9bd26e39298f5222d2d4027cf",
   "KeepMqttAlive": "011cbf768a11bd6ebd18504aef8dacf6f37ea4bb13ec3700b470efd5367a7139",
   "publishTimingConfig": "3ea2b5b3c827287c3e2d939e332cfead1c855de1b62db40bd5ce86c8d7e03cec",
   "parseCountCorrection": "1a0fd79aebef48323665b8df97b50204e002c5c8c2698c03562adac66b0ad024",
@@ -122,8 +122,8 @@
   "getDayOfMonth": "09dacf7d3a451c5c7a39cc620ce48ad2f5a2eee234debe2e2b9fa30edd17fafb",
   "getDaysRunning": "ac24ade12a3a6f7fc94380853fcf2af4113b152ca88016c9faa9b843637bafc1",
   "getHourlyData": "4955bc3f3be49d1dba6ae3d3f1e5eaeb4f64a4caa18fbf1dcb398208748c159a",
-  "saveDailyTotal": "259c4abe3da3cedcfb789aab5442db6c8de99cd944a6cd2e1efa7df74ebebb16",
-  "saveShowTotal": "143ecebc45886f60773175786cd9a172a03b6d650f37db45cc9ca1806db4d0cc",
+  "saveDailyTotal": "c79fa2b8a07b1eade7ba846c35911e3fe31bfa694af4b8182210880021dbc7e0",
+  "saveShowTotal": "9227ed7bc6be609cc3c91f04754191c513aa0a199cc50502a5352446a4761542",
   "saveDayOfMonth": "41266336c2e7159821ee5a1af812a6948bcf8cbd471b8432f62171cc208dad17",
   "saveDaysRunning": "b8c848c9b123170f2605813ce6301ca5c5aef497d2672b424403e6218c315375",
   "saveHourlyCounts": "adf93b3972c7afaad99987252ab2d9175530a5d6af2a8ec24217e2ae7577fec8",
@@ -149,7 +149,7 @@
   "activateTrafficVehicleEvent": "e0581e432afa8917e641bd66ddd5f6246b7198aae72307a29296fc7ccde24741",
   "removeRetiredJournalArchive": "11a0e350b8446976ea0d3ade1e7b0a0fbfd42b037c38a09745858d81d9cd10a1",
   "logSensorStates": "6ce896bc9603fd7fc5f0bd6271acc9234878802f213e416f30adf31636ca3ae4",
-  "countTheCar": "6953debcddc78ed1d296cd0a3a683bc045620bce8d3ea51138f8056a38aaaa39",
+  "countTheCar": "6a45f689c4262eb9c5a9ff04d33ceb7422ad2bc8bcd68edfd18853c2f08064ee",
   "processBeamSample": "5714d638a22ce7835377f3b37e2da0f14e97ae5d60002d23ae5e057035fd7cd6",
   "detectCar": "8e3c04292db9c92b7d501b70f4a850e6ab2ae9a47b63f815d633ba6ea72e1393",
   "resetBeamDetectorAfterLoss": "6095c5d110c862635f02cb10b4671200b2dc7a2074643d83a2080f7a06f11b2f",
@@ -201,5 +201,8 @@
   "takePendingHourlyRow": "f582dac068a9ded7b0020928a362c47974b374a64b71b821483a0257c096e37c",
   "onHourlyCsvHeartbeat": "51b61969d4037db1e56cd5c0f3aa3818505f3b938655c60dc50ddf0508dce250",
   "serviceHourlyCsv": "0da765f5f78ed5b67c33e24b8aa3cd7dc57d60f6313f2f4d0ca77e548fe66a9e",
-  "isRepairedGate": "08da194af821bb08d332348e9931be25d02ddfe79eb5d8ed2b5f8e498650b5ce"
+  "isRepairedGate": "08da194af821bb08d332348e9931be25d02ddfe79eb5d8ed2b5f8e498650b5ce",
+  "retryLiveCountPublish": "ad839e78658782ea83203596569568da1b6c7bdb6a12da77a21c679d650f1b9b",
+  "queuePassageExports": "2a9f2b54fb369ebb86cdc16d4fe72bdec643cbc6941b764a8c442c938cfd6ebc",
+  "servicePassageExports": "be248d7869206d71467c72cf0ab31a9db0f1b51d34a000a047aea20cba7e0e44"
 }

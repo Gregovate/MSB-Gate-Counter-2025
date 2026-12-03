@@ -12,6 +12,8 @@ void getShowTotal();
 void getDayOfMonth();
 void getDaysRunning();
 void getHourlyData();
+void queuePassageExports(bool official);
+void servicePassageExports();
 void saveDailyTotal();
 void saveShowTotal();
 void saveDayOfMonth();

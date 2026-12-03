@@ -13,7 +13,7 @@ class CountRecovery(unittest.TestCase):
         if not compiler: self.skipTest("g++ required for native fault-injection tests")
         source=(ROOT/"src/services/VehicleDetector.cpp").read_text(encoding="utf-8")
         body=re.search(r"void countTheCar\(\) \{.*?^\}", source, re.S|re.M).group(0)
-        harness='#define main recovery_scenarios\n#include "'+str(ROOT/"tests/count_recovery_test.cpp")+'"\n#undef main\n'+re.search(r'void recordOfficialVehicle\(\) \{.*?^\}',(ROOT/'src/services/ShowSummary.cpp').read_text(),re.S|re.M).group(0)+'\n'+body+\
+        harness='#define main recovery_scenarios\n#include "'+str(ROOT/"tests/count_recovery_test.cpp")+'"\n#undef main\n'+re.search(r'void recordOfficialVehicle\(\) \{.*?^\}',(ROOT/'src/services/ShowSummary.cpp').read_text(),re.S|re.M).group(0)+'\nvoid queuePassageExports(bool) {}\n'+body+\
             r"""
 int main() {
     legacy();
@@ -34,10 +34,26 @@ int main() {
     nativeProduction=true;
     // NVS must retain production pending passages independently of test counts.
     reboot();loadPendingVehicles();assert(pendingDurable && pendingVehicles==0);
-    recordPendingVehicle();
-    assert(stringPrefs.at("prod:vehicles")=="1");
-    reboot();loadPendingVehicles();assert(pendingVehicles==1);
+    const int activationsBeforeLoss = vehicleActivations;
+    const auto filesBeforeLoss = disk;
+    // Inject accepted passages into the production handler with a failed RTC.
+    // Only undated recovery may advance, including after a fresh RAM restart.
+    for (int i=0; i<10; ++i) countTheCar();
+    assert(vehicleActivations==activationsBeforeLoss+10);
+    assert(pendingVehicles==10 && stringPrefs.at("prod:vehicles")=="10");
+    assert(totalDailyCars==0 && totalShowCars==0 && officialDailyPassages()==0);
+    for (auto n : hourlyCount) assert(n==0);
+    assert(disk==filesBeforeLoss);
+    reboot();loadPendingVehicles();assert(pendingVehicles==10);
+    countTheCar();
+    reboot();loadPendingVehicles();assert(pendingVehicles==11);
     rtc.lost=false;
+    // Off-hours with a good clock and an unrestored baseline also needs a
+    // recovery event. Do not seed a new daily or official series from zero.
+    showTime=false;
+    countTheCar();
+    assert(pendingVehicles==12 && disk==filesBeforeLoss);
+    assert(totalDailyCars==0 && totalShowCars==0 && officialDailyPassages()==0);
     reboot();
     assert(restoreCountState());
     showTime=false;

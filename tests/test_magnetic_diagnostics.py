@@ -25,6 +25,9 @@ class MagneticDiagnostics(unittest.TestCase):
         hashes=dict(body_hashes(normalized))
         # .15 adds captured-time replay; magnetic service remains observational.
         expected=json.loads((ROOT/'tests/magnetic_detector_release15.json').read_text())
+        # The detector timing still uses the original pins and body. Dated and
+        # undated accounting has its own reviewed production function pin.
+        expected['countTheCar']=json.loads((ROOT/'tests/behavior_function_hashes.json').read_text())['countTheCar']
         for name,value in expected.items():self.assertEqual(hashes[name],value,name)
         service=(ROOT/'src/services/MagneticDiagnostics.cpp').read_text()
         self.assertNotRegex(service,r'\b(countTheCar|persistCountState|recordOfficialVehicle|recordPendingVehicle)\s*\(')

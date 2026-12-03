@@ -221,6 +221,38 @@ void getHourlyData() {
     }
 }
 
+namespace {
+bool dailyExportPending = false;
+bool showExportPending = false;
+unsigned long lastDailyAttempt = 0;
+unsigned long lastShowAttempt = 0;
+}
+
+void queuePassageExports(bool official) {
+    dailyExportPending = true;
+    if (official) {
+        showExportPending = true;
+        saveHourlyCounts(); // Snapshot the event date and its official buckets in RAM.
+    }
+}
+
+void servicePassageExports() {
+    const unsigned long now = millis();
+    if (sdAvailable && countsReady()) {
+        if (dailyExportPending && now - lastDailyAttempt >= 1000UL) {
+            lastDailyAttempt = now;
+            saveDailyTotal();
+            return;
+        }
+        if (showExportPending && now - lastShowAttempt >= 1000UL) {
+            lastShowAttempt = now;
+            saveShowTotal();
+            return;
+        }
+    }
+    serviceHourlyCsv();
+}
+
 void saveDailyTotal() {
     if (!countsReady()) return;
     const bool sdSaved = persistCountState();
@@ -231,8 +263,10 @@ void saveDailyTotal() {
 
     myFile = recordingOpen(fileName1, FILE_WRITE);
     if (myFile) {
-        myFile.print(totalDailyCars);
+        const String value(totalDailyCars);
+        const size_t written = myFile.print(value);
         myFile.close();
+        if (written == value.length()) dailyExportPending = false;
     } else {
         Serial.print(F("SD Card: Cannot open the file: "));
         Serial.println(fileName1);
@@ -245,8 +279,10 @@ void saveShowTotal() {
     if (!persistCountState()) return; // Preserve exports when the checkpoint fails.
     myFile = recordingOpen(fileName2, FILE_WRITE);
     if (myFile) {
-        myFile.print(totalShowCars);
+        const String value(totalShowCars);
+        const size_t written = myFile.print(value);
         myFile.close();
+        if (written == value.length()) showExportPending = false;
     } else {
         Serial.print(F("SD Card: Cannot open the file: "));
         Serial.println(fileName2);
