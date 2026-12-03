@@ -23,3 +23,7 @@ Keep archive verification bounded across loop iterations and avoid bulk storage 
 ## December 3 SD collection at 09:29 local
 
 Gate ExitLog, nightly bucket and cumulative CSVs, and the dated closing snapshot agree on 315 official exits in buckets 89, 113, 108, 0, 5. Closing snapshot daily 316, season 3,924, official-complete true. Car recorded 382 official entries. The 67 difference does not establish the number or hour of missing exits. Gate USB capture and journal analysis are pending. Operator evidence folder: `CounterRecovery-Dec2-20261203-092933`.
+
+## Gate flash readback and offline inspection, December 3
+
+Greg captured two matching 4 MiB reads on COM7. Whole-chip SHA-256: 03cfd94fadf961e0773eb81115bc727018ef7a7c46634321726a3783981ff3d5. Extracted journal and inspected working-copy SHA-256: f9476d83eaac69913be54e4eeada7703c6a0159f3946ff1e7367c55e04adf7c7. Both headers passed. Bank 0 contains 1,625 valid records spanning 2440–4064. Bank 1 contains 816 valid records spanning 1626–4066 with 809 erased slots. Neither bank had torn, invalid, or internally out-of-order records. No duplicate sequences. The combined 2,441 unique sequences fill 1626–4066 exactly. This field image exhibits the overlapping bank ranges rejected by the startup check. It does not establish how many exits were missed or the cause of the gap in real time. Physical repair is pending. Verify normal firmware open and replay using a copy and reconcile the newest snapshot against SD before proposing any device write.
