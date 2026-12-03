@@ -1,7 +1,7 @@
-# Windows PowerShell 5.1+. Network mode collects the season's loose files first.
+# Windows PowerShell 5.1+. Network mode collects the season folder recursively, including TrafficJournal.
 # With a card reader, -CardRoot E:\ also copies the full SD directory tree.
 [CmdletBinding()]
-param([string]$GateUrl = 'http://192.168.3.30', [string]$CardRoot,
+param([string]$GateUrl = 'http://192.168.3.30', [string]$CardRoot, [switch]$WholeCard,
       [string]$Destination = [Environment]::GetFolderPath('MyDocuments'))
 $ErrorActionPreference = 'Stop'
 $folder = Join-Path $Destination ('GateEvidence-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
@@ -54,37 +54,59 @@ if ($CardRoot) {
     }
     $status | Set-Content -LiteralPath (Join-Path $folder 'status-before.json') -Encoding UTF8
     $season = $info.seasonFolder
-    $reply = Get-GateText ('/changeDirectory?dir=' + [uri]::EscapeDataString($season))
-    if ($reply.Trim() -ne "Changed directory to $season") { throw "Could not select $season" }
-    $listing = Get-GateText '/listFiles'
-    $listing | Set-Content -LiteralPath (Join-Path $folder 'season-listing.txt') -Encoding UTF8
-    $lines = $listing -split '\r?\n'
-    if ($lines[0] -ne "Files in ${season}:" -or $lines[1] -notlike "Name*Size*Last Write*") {
-        throw 'Unexpected directory listing. Close any other Gate file manager and retry.'
-    }
-    $data = Join-Path $folder 'season'
-    [IO.Directory]::CreateDirectory($data) | Out-Null
-    foreach ($line in ($lines | Select-Object -Skip 2)) {
-        if (-not $line.Trim()) { continue }
-        $parts = $line -split "`t"
-        $name = $parts[0]
-        if ($parts.Count -eq 3 -and $parts[1] -eq '(folder)') {
-            Record-File $name '' '' 'Subdirectory omitted over HTTP; use -CardRoot for full copy'
-            continue
-        }
-        try {
-            if ($parts.Count -ne 3 -or $parts[1] -notmatch '^\d+$' -or
-                $name -ne [IO.Path]::GetFileName($name) -or $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $name -in '.','..') {
-                throw 'Unrecognized listing entry'
+    $root = if ($WholeCard) { '/' } else { $season }
+    $pending = New-Object 'System.Collections.Generic.Queue[string]'
+    $pending.Enqueue($root)
+    try {
+        while ($pending.Count -gt 0) {
+            $dir = $pending.Dequeue()
+            $data = Join-Path $folder 'SD'
+            if ($dir -ne '/') { $data = Join-Path $data $dir.TrimStart('/') }
+            Write-Host "Copying $dir"
+            try {
+                [IO.Directory]::CreateDirectory($data) | Out-Null
+                $reply = Get-GateText ('/changeDirectory?dir=' + [uri]::EscapeDataString($dir))
+                if ($reply.Trim() -ne "Changed directory to $dir") { throw "Could not select $dir" }
+                $listing = Get-GateText '/listFiles'
+                $lines = $listing -split '\r?\n'
+                if ($lines[0] -ne "Files in ${dir}:" -or $lines[1] -ne "Name`tSize (bytes)`tLast Write") {
+                    throw 'Unexpected listing header'
+                }
+            } catch {
+                $failures++
+                Record-File $dir '' '' $_.Exception.Message
+                continue
             }
-            $target = Join-Path $data $name
-            $partial = $target + '.partial'
-            Invoke-WebRequest -UseBasicParsing -Uri ($base + '/download?filename=' + [uri]::EscapeDataString($name)) -OutFile $partial -TimeoutSec 90
-            $length = (Get-Item -LiteralPath $partial).Length
-            if ($length -ne [long]$parts[1]) { throw 'Downloaded size differs from listing; partial copy retained.' }
-            [IO.File]::Move($partial,$target)
-            Record-File $name $length (Get-FileHash -LiteralPath $target).Hash 'Size verified against listing'
-        } catch { $failures++; Record-File $name '' '' $_.Exception.Message }
+            foreach ($line in ($lines | Select-Object -Skip 2)) {
+                if (-not $line.Trim()) { continue }
+                $parts = $line -split "`t"
+                $name = $parts[0].TrimEnd('/')
+                $remote = $dir.TrimEnd('/') + '/' + $name
+                try {
+                    if ($parts.Count -ne 3 -or -not $name -or $name -in '.','..' -or
+                        $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $name.Contains('/')) {
+                        throw 'Unrecognized listing entry'
+                    }
+                    if ($parts[1] -eq '(folder)') {
+                        $pending.Enqueue($remote)
+                        continue
+                    }
+                    if ($parts[1] -notmatch '^\d+$') { throw 'Missing file size' }
+                    $target = Join-Path $data $name
+                    $partial = Join-Path $folder 'transfer.partial'
+                    Invoke-WebRequest -UseBasicParsing -Uri ($base + '/download?filename=' + [uri]::EscapeDataString($name)) -OutFile $partial -TimeoutSec 180
+                    $length = (Get-Item -LiteralPath $partial).Length
+                    if ($length -ne [long]$parts[1]) { throw 'Download length differs from listing' }
+                    [IO.File]::Move($partial,$target)
+                    Record-File $remote $length (Get-FileHash -LiteralPath $target).Hash 'Size verified against listing'
+                } catch {
+                    $failures++
+                    Record-File $remote '' '' $_.Exception.Message
+                }
+            }
+        }
+    } finally {
+        Get-GateText ('/changeDirectory?dir=' + [uri]::EscapeDataString($season)) | Out-Null
     }
     Get-GateText '/storageStatus' | Set-Content -LiteralPath (Join-Path $folder 'status-after.json') -Encoding UTF8
 }
