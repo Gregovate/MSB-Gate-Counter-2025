@@ -38,3 +38,9 @@ $out = Join-Path $env:LOCALAPPDATA ('MSB-Recovery\Dec2-D3-' + (Get-Date -Format 
 ```
 
 These reporting copies end on December 2. Uploading them over active seasonal files would discard records added since the backup. Applying a correction to the live controller requires separate authorization and a current baseline. The documented video reconstruction makes no change to the controller, SD card, MQTT, settings or recovery checkpoints.
+
+## Verify the uploaded file on Gate
+
+The December 3 file manager screenshots showed `ExitLog.csv` at zero bytes and a “Failed to fetch” banner. The web page uses the same banner for upload and refresh errors. The installed upload handler removes an existing destination when a transfer begins and does not check how many bytes the SD write accepted. A fresh download of the live filename and a SHA-256 comparison establish its contents.
+
+Use [gate_exitlog_check.py](../../tools/gate_exitlog_check.py) from the park laptop. Its default operation selects Gate's current-season directory and reads the live file. An explicit `--restore` checks first, finds the rebuilt CSV beside the script or in Downloads by its SHA-256, and uploads it under a unique temporary name. It verifies the returned bytes, rechecks the original, preserves an existing file under a spare name, promotes the staged file, and reads the live filename again. An unfamiliar live file stops replacement. Use this one-time installation before official traffic starts and keep the file manager in the season folder. A “VERIFIED” final readback confirms the 193,410-byte reconstruction. This operation addresses the exit CSV only.
