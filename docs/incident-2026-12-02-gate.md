@@ -86,3 +86,5 @@ Read-only PowerShell check from the park laptop:
 ```powershell
 (Invoke-RestMethod 'http://192.168.3.30/occupancyJournal' -TimeoutSec 10).last
 ```
+
+On December 3 from 12:06:41 PM through 12:12:12 PM Central, 12 consecutive field readings showed ARCHIVING_BEFORE_SHOW. The last verified sequence rose from 2,395 to 2,483, advancing eight records per interval. That is 88 records in 331 seconds, or 15.95 records per minute during the initial archive pass. All readings showed 802 free slots, 5 live daily exits and 3,924 season exits. At 12:12:12, 858 records from the repaired range beginning at 1,626 had been verified. Bank verification and reclaimed capacity were still pending; this sample measures only the initial pass.
