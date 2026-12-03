@@ -106,3 +106,8 @@ Greg's Gate monitor on December 3 showed `ARCHIVING_BEFORE_SHOW` advancing from 
 The 92 records in 573 seconds give about 9.6 records per minute. At that rate the 42 sequences remaining to the repaired image's endpoint of 4,068 would take about four and a half minutes. The first pass also includes newer records. A separate readback of each eligible bank's archived records must succeed before its flash space becomes available. The installed status exposes the first pass's verified sequence and does not expose the slot-by-slot readback position. The first-pass rate therefore cannot establish a completion time for reclamation.
 
 In Gate source `5d8d49f` the December 3 exception permits starting another maintenance step only before 4:30 p.m. Gate RTC time and while outside the official show window. A step already in progress can finish. Retiring the repaired backlog ends the exception early. If the deadline arrives first, routine maintenance becomes eligible again at midnight. The final observation at 2:22:18 p.m. does not confirm either bank retirement or completion.
+
+## D3 video reconstruction of December 2 exits
+
+The Gate camera shows 68 missing exits between the original exits at 7:58:43 p.m. and 9:03:32 p.m. Central. The reconstructed official buckets are 89, 113, 112, 58 and 11. They total 383 on December 2 and bring the season through that date to 3,992. The original SD reports and live controller are separate from these reconstructed copies. The [D3 reconstruction](recovery-20261202-d3/README.md) contains the per-vehicle evidence, coverage limits, source hashes and reproduction instructions.
+
