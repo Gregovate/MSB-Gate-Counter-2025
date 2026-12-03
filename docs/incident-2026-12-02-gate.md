@@ -1,0 +1,21 @@
+# December 2 Gate counting outage
+
+Installed Gate build 26.12.01.3. The last observed pre-gap heartbeat reported 305 exits and the SD log continued through 310 at 19:58:43. Exit 311 arrived at 21:03:32. The 20:00 hourly bucket contains zero. The collection status showed SD available and flash journal corrupt before the later SD-offline screenshot.
+
+## Foreground storage regression
+
+Compare December 2025 commit 4b18fe2 with the journal integration ebcc7d3 and scheduler d30e9d3. In src/main.cpp the foreground loop services both beam detection and MQTT. In src/services/TrafficJournal.cpp, serviceTrafficJournal starts bank reclamation below 812 available slots. In include/traffic/JournalStore.h, reclaim opens and verifies the archived copy of each committed victim record via SdJournalArchive before returning. One bank holds 1,625 records. The 100 ms service interval limits invocation frequency only. Failure partway can repeat earlier work at a subsequent invocation.
+
+The field reading was 814 free slots. The last heartbeat and log show five more exits. If each consumed a slot and archiving was caught up, the threshold fell inside those five exits. Health topics are asynchronous. There is no trace of which function actually held the processor during the gap.
+
+## Host reproduction against the installed journal implementation
+
+Using the Flash, Archive and counts fixtures in tests/journal_store_test.cpp, start with empty flash and append one valid vehicle snapshot per iteration. Archive each appended record and invoke reclaim on eligible banks under the production threshold. The first three reclaim calls that freed space processed 1,625, 814 and 1,625 records at append sequences 2,439, 4,064 and 4,878. These are synthetic journal sequences, independent of the field exit numbers.
+
+In a second run defer maintenance at append 4,064, accept append 4,065, then reopen the same flash bytes before another reclamation. open(true) returns false with JournalHealth::Corrupt. append prefers space in bank zero and subsequently returns to a partially used bank one, producing overlapping sequence ranges. Startup explicitly rejects overlapping ranges. No damaged media or injected byte corruption is needed for this result. The Gate flash image and reset cause are unavailable, so the reproduction does not identify which startup check failed on the installed device.
+
+Car has the same foreground reclamation on the direct-occupancy branch. Its field maximum beam-drain interval was 488,977 ms. That measurement alone cannot attribute an entrance count loss.
+
+## Repair acceptance
+
+Keep archive verification bounded across loop iterations and avoid bulk storage work while counting. Maintain a single contiguous sequence range per bank under delayed or failed archive service. Preserve existing field data during recovery. Exercise repeated rotations with an archive backlog, slow and failed SD reads, reboots between appends and maintenance, and simultaneous passages and heartbeats. Confirm on ESP32 with season-sized storage before release.
