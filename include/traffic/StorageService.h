@@ -18,6 +18,7 @@ void saveDailyTotal();
 void saveShowTotal();
 void saveDayOfMonth();
 void saveDaysRunning();
+bool hourlyCsvBusy();
 void saveHourlyCounts();
 void onHourlyCsvHeartbeat();
 void serviceHourlyCsv();

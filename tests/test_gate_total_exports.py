@@ -31,6 +31,8 @@ unsigned long millis(){return ticks;}
 bool countsReady(){return true;}
 void saveHourlyCounts(){++hourSnapshots;}
 void serviceHourlyCsv(){}
+int storageIncidents=0;
+void noteStorageIncident(const char*){++storageIncidents;}
 void saveDailyTotal(); void saveShowTotal();
 bool persistCountState(){++checkpoints;return true;}
 bool commitCountJournal(){return true;}

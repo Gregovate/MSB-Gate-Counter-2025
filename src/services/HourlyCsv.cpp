@@ -63,6 +63,8 @@ void takePendingHourlyRow() {
 }
 }
 
+bool hourlyCsvBusy() { return pendingSaveHourly || phase!=Phase::Idle || active.text.length(); }
+
 void saveHourlyCounts() {
     if (!countsReady()) { reportHourlyExportStatus("SKIPPED_RESTORE_FAILED"); return; }
     const DateTime now=countEventTime();

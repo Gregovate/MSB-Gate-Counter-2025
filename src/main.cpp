@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.03.7-review — Release certified clean days overnight and retain SD failures for inspection.
  * 26.12.03.6-review — Stop daytime SD archiving and discard the authorized Gate backlog at boot.
  * 26.12.03.5-review — Replay elapsed beam deadlines; publish live exits and draw the OLED before storage.
  *                   Bound MQTT socket service, SD archive work and flash retirement; append each CSV row once.
@@ -134,37 +135,15 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.6-review";
+const char FWVersion[] = "26.12.03.7-review";
 
 #include "traffic/Firmware.h"
-#include <esp_mac.h>
-#include <mbedtls/sha256.h>
 #include "traffic/MagneticDiagnostics.h"
-#include "traffic/GateDec2Discard.h"
-#include "traffic/Esp32JournalPartition.h"
-
-static bool isRepairedGate();
-
-namespace {
-// Keep the scheduler available during the one-time boot discard. The beam
-// interrupt has already started; the live count writer has not opened yet.
-class GateBootPartition : public traffic::Esp32JournalPartition {
-public:
-    bool erase(uint32_t offset, size_t bytes) {
-        if (offset%4096 || bytes%4096) return false;
-        for (size_t done=0; done<bytes; done+=4096) {
-            if (!Esp32JournalPartition::erase(offset+done,4096)) return false;
-            delay(1);
-        }
-        return true;
-    }
-};
-}
-
 void setup() {
     Serial.begin(115200);
     pinMode(beamAPin, INPUT_PULLDOWN);pinMode(beamBPin, INPUT_PULLDOWN);
     initializeBeamCapture(beamAPin,beamBPin);
+    initializeTrafficJournal();
     initializeProductionSession();
     ElegantOTA.setAutoReboot(true);
     ElegantOTA.setFilesystemMode(false); // Internal data contains the traffic journal; firmware OTA remains enabled.
@@ -208,20 +187,6 @@ void setup() {
         } else {
         rtcReady = true;   // GAL 25-11-22
     }
-
-    // Use the hardware clock and factory MAC before opening the live writer.
-    // Every other boot skips this one-time incident operation.
-    if (rtcReady && !rtc.lostPower() && isRepairedGate()) {
-        const DateTime clock = rtc.now();
-        const unsigned minute = clock.hour()*60U + clock.minute();
-        if (clock.isValid() && clock.year()==2026 && clock.month()==12 && clock.day()==3 &&
-            minute>=6*60 && minute<16*60+30) {
-            GateBootPartition recoveryPartition;
-            if (recoveryPartition.begin() && !gate_dec2::clearRepairedHistory(recoveryPartition, clock.unixtime()))
-                Serial.println("Gate backlog discard incomplete; retained counts require a status check.");
-        }
-    }
-    initializeTrafficJournal();
 
     // Get NTP time from Time Server 
     configTzTime("CST6CDT,M3.2.0,M11.1.0", ntpServer);
@@ -347,21 +312,6 @@ void setup() {
     }
     delay(1000);
     start_MqttMillis = millis();
-}
-
-// Match the same factory MAC fingerprint as the authorized USB repair.
-static bool isRepairedGate() {
-    uint8_t mac[6], fingerprint[32];
-    if (esp_read_mac(mac, ESP_MAC_WIFI_STA) != ESP_OK) return false;
-    char identifier[18];
-    snprintf(identifier, sizeof(identifier), "%02x:%02x:%02x:%02x:%02x:%02x",
-             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
-    static const uint8_t expected[] = {
-        0x14,0x0c,0x14,0xc7,0xd9,0x6e,0x72,0xca,0x08,0x04,0xf2,0xe7,0xd7,0xca,0x23,0x5a,
-        0xc4,0x15,0x03,0xa4,0x76,0xca,0xcd,0x81,0x27,0xcf,0x06,0x3e,0x1c,0x13,0xce,0x50
-    };
-    return mbedtls_sha256_ret(reinterpret_cast<const uint8_t*>(identifier), 17,
-                             fingerprint, 0) == 0 && memcmp(fingerprint, expected, sizeof(expected)) == 0;
 }
 
 void loop() {
