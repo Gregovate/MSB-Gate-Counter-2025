@@ -58,3 +58,17 @@ Greg reported Gate boot 2026-12-03 10:26:28 local and MQTT heartbeat at 10:26:57
 ## Gate journal repaired in the field, December 3
 
 The operator received GATE REPAIR VERIFIED after the guarded COM7 repair. The tool emits this result only after a full-chip comparison against the original with the approved 1 MiB journal substituted, a restart and a live status check. Gate reported firmware 26.12.03.1, /GC/2026, journal OK, 807 free records, SD available, counts ready, beam capture OK, zero capture drops, daily exits 0 and season exits 3,924. The recovered journal retains the December 2 counts and buckets documented above. Archive status was NOT_ATTEMPTED at this first check. The next overnight archive and subsequent field passages are separate from the verified repair. The missing December 2 exit timestamps remain unresolved. No entrance or exit counts were corrected.
+
+## December 3 daytime passage check
+
+Greg made three test passages at Gate. Before the test, the file manager showed 0 daily exits, 3,924 season exits and 807 free journal records. At 11:10 local, the heartbeat showed 3 exits and the journal reported 804 free records. Count persistence, pending counts, flash journal, SD and beam capture all reported OK. Beam capture reported zero drops. The post-test MQTT excerpt did not include the season total.
+
+The red SD archive tile in 26.12.03.1 displayed DEFERRED_UNTIL_MIDNIGHT, the expected daytime state. The file manager candidate 26.12.03.2 uses a neutral tile for that status. Overnight copying and reclamation still require field verification.
+
+## Authorized December 3 pre-show archive
+
+804 free records is the actual capacity after the three tests. The repaired journal began with 2,443 retained records. Greg authorized a one-time verified archive before 4:30 PM local. On normal application upload of Gate 26.12.03.2 the existing archive worker can run on the identified physical Gate on December 3, 2026, during the daytime before 16:30 and outside official show time. It uses the same SD readback and bank-retirement checks as the overnight worker. The exception expires when the banks containing the repaired sequence range retire or the time window closes. No clock adjustment or count correction is part of this operation.
+
+Use the normal Gate project and application update. Check the live daily and season counts before and after. Completion in a quiet interval is journal OK, SD available, the same count baseline, and 3,249 free slots out of 3,250. The remaining record is the recovery checkpoint. A steady slot count during copying or verification is expected. If SD readback or verification fails, preserve the reported state. Field completion is pending.
+
+Host validation used a read-only copy of the Gate repair image and three simulated daytime exits. At 804 free slots the worker verified 2,446 original and simulated records in the mock archive and archived the new checkpoint. Reopening the resulting copy retained daily 3, season 3,924, pending count and correction nonce, with 3,249 usable slots. A conflicting SD record blocked the first copy and preserved the flash bytes. The physical SD is verified by the device during the authorized run.

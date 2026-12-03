@@ -1,6 +1,6 @@
 {
   "setup": "f8cbc003194cf6a4769c0c442e22673f0f0dff9091f6cb067550ab4bbde8b0db",
-  "loop": "876d7588695f5baadc25c282e8963e8cec0e5ec57ab1fadac1dcb8274fc5eda8",
+  "loop": "16e170cf27ebd9b1450c04f73060e73e349566594f4f46387d267965e9f878dd",
   "initializeBeamCapture": "91260d573bda69cd22002a8e0f86651eceec1e8b9c04270fbdde5df096330c2b",
   "serviceBeamCapture": "7b59cf6d98cb87913cdf1090752dac692d3ea422c6b86a2e52446037aed42a09",
   "publishBeamCaptureHealth": "d092a8b81b416d6ed37ce87e8ec77e55f2f11d0b9837544a35b91bf7ab9af107",
@@ -143,7 +143,7 @@
   "appendTrafficSnapshot": "84b019ce0caa3165b9de504ec3217bf1a48ff306999e6edc72e54e556f698b04",
   "appendUndatedTraffic": "f9343792dd55d66691a87f477195d39073c17b838b06eaa94337e5c161942516",
   "publishTrafficJournalHealth": "da6fd54cb49f1aa958f6701dbf33376b822b761b52ddeb2aaaef55f80f566933",
-  "serviceTrafficJournal": "19fd956ef92afc8903f21cf3cce167478cd5aa277dcdd4cbced385f7759c0d10",
+  "serviceTrafficJournal": "6549cee0682f67db569a0cb70bde7059f5b9782fc9a077cc52948180f18e9252",
   "carryJournalPending": "0b3253c59f29d9b0fc748f8fe37977b6586b486d8c88592f2d15a64ef53dda7b",
   "appendTrafficCorrection": "4572c278ab82b7339688853e53a53856919c62f7fb18a64632819b1e53b9faae",
   "activateTrafficVehicleEvent": "e0581e432afa8917e641bd66ddd5f6246b7198aae72307a29296fc7ccde24741",
@@ -200,5 +200,6 @@
   "beginHourlyPass": "bf8304f599143697493698ca2897c05fb630a02ba1906b600b6b741b1e68f0f0",
   "takePendingHourlyRow": "f582dac068a9ded7b0020928a362c47974b374a64b71b821483a0257c096e37c",
   "onHourlyCsvHeartbeat": "51b61969d4037db1e56cd5c0f3aa3818505f3b938655c60dc50ddf0508dce250",
-  "serviceHourlyCsv": "0da765f5f78ed5b67c33e24b8aa3cd7dc57d60f6313f2f4d0ca77e548fe66a9e"
+  "serviceHourlyCsv": "0da765f5f78ed5b67c33e24b8aa3cd7dc57d60f6313f2f4d0ca77e548fe66a9e",
+  "isRepairedGate": "08da194af821bb08d332348e9931be25d02ddfe79eb5d8ed2b5f8e498650b5ce"
 }

@@ -8,6 +8,8 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.03.2 — Allow the verified Dec 3 pre-show catch-up on the repaired Gate only.
+ *                Display scheduled and in-progress SD archiving with a neutral status.
  * 26.12.03.1 — Fix pending-count NVS namespace and preserve SD-only restore faults.
  * 26.12.02.1 — Archive and reclaim the flash journal only from midnight to 6 AM local time.
  * 26.12.01.3 — Use the first retained entrance total and preserve same-day occupancy on reconnect.
@@ -128,9 +130,11 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.1";
+const char FWVersion[] = "26.12.03.2";
 
 #include "traffic/Firmware.h"
+#include <esp_mac.h>
+#include <mbedtls/sha256.h>
 #include "traffic/MagneticDiagnostics.h"
 
 void setup() {
@@ -308,6 +312,21 @@ void setup() {
     start_MqttMillis = millis();
 }
 
+// Match the same factory MAC fingerprint as the authorized USB repair.
+static bool isRepairedGate() {
+    uint8_t mac[6], fingerprint[32];
+    if (esp_read_mac(mac, ESP_MAC_WIFI_STA) != ESP_OK) return false;
+    char identifier[18];
+    snprintf(identifier, sizeof(identifier), "%02x:%02x:%02x:%02x:%02x:%02x",
+             mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+    static const uint8_t expected[] = {
+        0x14,0x0c,0x14,0xc7,0xd9,0x6e,0x72,0xca,0x08,0x04,0xf2,0xe7,0xd7,0xca,0x23,0x5a,
+        0xc4,0x15,0x03,0xa4,0x76,0xca,0xcd,0x81,0x27,0xcf,0x06,0x3e,0x1c,0x13,0xce,0x50
+    };
+    return mbedtls_sha256_ret(reinterpret_cast<const uint8_t*>(identifier), 17,
+                             fingerprint, 0) == 0 && memcmp(fingerprint, expected, sizeof(expected)) == 0;
+}
+
 void loop() {
     detectCar(); // Beam sampling precedes all foreground maintenance.
     updateRecordingCalendar();
@@ -352,7 +371,12 @@ void loop() {
         lastKeepAliveMillis = millis();
     }
     serviceProductionSession();
-    serviceTrafficJournal();
+    // One authorized field recovery. The worker rechecks the RTC before each SD operation.
+    static const JournalCatchUp decemberRecovery{20261203, 16*60+30, 1626, 4068};
+    static const bool repairedGate = isRepairedGate();
+    const bool catchUpToday = repairedGate && now.year()==2026 && now.month()==12 && now.day()==3 &&
+        currentTimeMinute>=360 && currentTimeMinute<decemberRecovery.stopMinute && !showTime && productionActive();
+    serviceTrafficJournal(catchUpToday ? &decemberRecovery : nullptr);
     detectCar();
     serviceHourlyCsv();
 }

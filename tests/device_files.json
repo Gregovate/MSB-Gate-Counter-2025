@@ -4,9 +4,9 @@
   "src/services/OperatingSettings.cpp": "ffcb6434d480036fcb3a082804170b99a30b1243054ab1e28f597a5b320124cb",
   "tests/operating_release_test.cpp": "20626f83705aac1a060eab1a27e3d9dab241c982fe3c51e06b9f5bead4979374",
   "docs/DHT_Compatibility_20261123.md": "41b87c59bedf2239182d2108ff061bba2532d28af3f8b0d40fd2e58dc90af9ae",
-  "tests/test_file_manager.py": "9407bd825f9a3efde0b3241b84c0fcfd18121a6841b427a72dd7b779d85940d5",
-  "include/traffic/FileManagerPage.h": "7b10e39d3198364599ef6e4bbfe8756a7d4412932041bca8b11d0326755dd75a",
-  "data/index.html": "c328a74c38736522c1e4da4a45134cc3232ac3a66c3e99af772ef3d888f6e353",
+  "tests/test_file_manager.py": "e2d32ca9179ea653e707d6932ba363fd8ea726842b51b966e24899405f1cbf1c",
+  "include/traffic/FileManagerPage.h": "c38d59d8ed95765afed16434bab8f59a4ccc76477836ef1aa6c4b503b23647e2",
+  "data/index.html": "18184aa256bc8b08a3aab13e6d67313089b97e1e7a80896c9c48c9d11733535c",
   "tests/test_count_recovery.py": "7c2598a59dcca827adfed0a02b326dfe06715743dcd7a949ec54ff541a0d6737",
   "src/services/FileManagerService.cpp": "dfdddb394ed7dda5e37a615003962cc72a1b0b55edc2dafbbfb6a6ce44f25fdc"
 }
