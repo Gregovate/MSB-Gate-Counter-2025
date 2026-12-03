@@ -1,0 +1,92 @@
+# Windows PowerShell 5.1+. Network mode collects the season's loose files first.
+# With a card reader, -CardRoot E:\ also copies the full SD directory tree.
+[CmdletBinding()]
+param([string]$GateUrl = 'http://192.168.3.30', [string]$CardRoot,
+      [string]$Destination = [Environment]::GetFolderPath('MyDocuments'))
+$ErrorActionPreference = 'Stop'
+$folder = Join-Path $Destination ('GateEvidence-' + (Get-Date -Format 'yyyyMMdd-HHmmss-fff'))
+if ($CardRoot) {
+    $source = (Resolve-Path -LiteralPath $CardRoot).Path
+    $prefix = $source.TrimEnd('\') + '\'
+    if (-not (Test-Path -LiteralPath (Join-Path $source 'GC') -PathType Container)) {
+        throw 'Select the Gate SD card root containing GC.'
+    }
+    if ([IO.Path]::GetFullPath($folder).StartsWith($prefix,[StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Choose a destination outside the SD card.'
+    }
+}
+New-Item -ItemType Directory -Path $folder | Out-Null
+Write-Host "Saving to $folder"
+$manifest = Join-Path $folder 'manifest.csv'
+$failures = 0
+function Record-File($relative, $bytes, $hash, $result) {
+    [pscustomobject]@{Path=$relative; Bytes=$bytes; SHA256=$hash; Result=$result} |
+        Export-Csv -LiteralPath $manifest -NoTypeInformation -Append
+}
+if ($CardRoot) {
+    # Exclude Windows volume metadata before descending into protected folders.
+    $items = Get-ChildItem -LiteralPath $source -Force |
+        Where-Object { $_.Name -notin 'System Volume Information','$RECYCLE.BIN' } |
+        ForEach-Object {
+            if ($_.PSIsContainer) { Get-ChildItem -LiteralPath $_.FullName -Recurse -File -Force }
+            else { $_ }
+        }
+    foreach ($item in $items) {
+        $relative = $item.FullName.Substring($prefix.Length)
+        $target = Join-Path (Join-Path $folder 'SD') $relative
+        try {
+            [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
+            [IO.File]::Copy($item.FullName,$target)
+            $hash = (Get-FileHash -LiteralPath $target).Hash
+            if ($hash -ne (Get-FileHash -LiteralPath $item.FullName).Hash) { throw 'Card and copy hashes differ.' }
+            Record-File $relative $item.Length $hash 'Verified against card'
+        } catch { $failures++; Record-File $relative $item.Length '' $_.Exception.Message }
+    }
+} else {
+    $base = $GateUrl.TrimEnd('/')
+    function Get-GateText($route) {
+        (Invoke-WebRequest -UseBasicParsing -Uri ($base + $route) -TimeoutSec 20).Content
+    }
+    $status = Get-GateText '/storageStatus'
+    $info = $status | ConvertFrom-Json
+    if ($info.device -ne 'espGateCounter' -or $info.seasonFolder -notmatch '^/GC/[0-9]{4}$') {
+        throw "Unexpected Gate identity or season folder. Output: $folder"
+    }
+    $status | Set-Content -LiteralPath (Join-Path $folder 'status-before.json') -Encoding UTF8
+    $season = $info.seasonFolder
+    $reply = Get-GateText ('/changeDirectory?dir=' + [uri]::EscapeDataString($season))
+    if ($reply.Trim() -ne "Changed directory to $season") { throw "Could not select $season" }
+    $listing = Get-GateText '/listFiles'
+    $listing | Set-Content -LiteralPath (Join-Path $folder 'season-listing.txt') -Encoding UTF8
+    $lines = $listing -split '\r?\n'
+    if ($lines[0] -ne "Files in ${season}:" -or $lines[1] -notlike "Name*Size*Last Write*") {
+        throw 'Unexpected directory listing. Close any other Gate file manager and retry.'
+    }
+    $data = Join-Path $folder 'season'
+    [IO.Directory]::CreateDirectory($data) | Out-Null
+    foreach ($line in ($lines | Select-Object -Skip 2)) {
+        if (-not $line.Trim()) { continue }
+        $parts = $line -split "`t"
+        $name = $parts[0]
+        if ($parts.Count -eq 3 -and $parts[1] -eq '(folder)') {
+            Record-File $name '' '' 'Subdirectory omitted over HTTP; use -CardRoot for full copy'
+            continue
+        }
+        try {
+            if ($parts.Count -ne 3 -or $parts[1] -notmatch '^\d+$' -or
+                $name -ne [IO.Path]::GetFileName($name) -or $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0 -or $name -in '.','..') {
+                throw 'Unrecognized listing entry'
+            }
+            $target = Join-Path $data $name
+            $partial = $target + '.partial'
+            Invoke-WebRequest -UseBasicParsing -Uri ($base + '/download?filename=' + [uri]::EscapeDataString($name)) -OutFile $partial -TimeoutSec 90
+            $length = (Get-Item -LiteralPath $partial).Length
+            if ($length -ne [long]$parts[1]) { throw 'Downloaded size differs from listing; partial copy retained.' }
+            [IO.File]::Move($partial,$target)
+            Record-File $name $length (Get-FileHash -LiteralPath $target).Hash 'Size verified against listing'
+        } catch { $failures++; Record-File $name '' '' $_.Exception.Message }
+    }
+    Get-GateText '/storageStatus' | Set-Content -LiteralPath (Join-Path $folder 'status-after.json') -Encoding UTF8
+}
+if ($failures) { throw "$failures file(s) failed. See $manifest. Successful copies were kept." }
+Write-Host "Collection finished: $folder"
