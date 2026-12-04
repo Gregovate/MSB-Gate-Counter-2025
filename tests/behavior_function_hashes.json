@@ -1,5 +1,5 @@
 {
-  "setup": "f8cbc003194cf6a4769c0c442e22673f0f0dff9091f6cb067550ab4bbde8b0db",
+  "setup": "4a28d818d22a6190e6fcb796adc02cb66fed7cba163c53a5300b911905c38dbd",
   "loop": "6c1935ed5704c9f70abddeb848c3d3fa5b74f2fc07de8588c78ac9b8cf30f83a",
   "initializeBeamCapture": "91260d573bda69cd22002a8e0f86651eceec1e8b9c04270fbdde5df096330c2b",
   "serviceBeamCapture": "7b59cf6d98cb87913cdf1090752dac692d3ea422c6b86a2e52446037aed42a09",
@@ -47,7 +47,7 @@
   "showTemperatureAverage": "4aee080af561db4767b71395472dc519c4496ef730fd6b3edd78b77023c18000",
   "rememberCompletedEnvironmentHour": "c5b9343686f73dff20a47339d110f2aa1cade6990da67efadcb40ffefb8b0247",
   "publishEnvironmentHourlyState": "5fb30bbe8f6fb714b33820d6eb03b9e8bafda0b3f771c2ae10675649ceb33362",
-  "setupFileManagerRoutes": "fa6efe583c066d1c902320e22d7b5c0bf70b30eba211ca77e0d697a12d5dba7a",
+  "setupFileManagerRoutes": "49bd6f369705b863cc342b5f056b81a73b9d287fc2fffcd8798844b5ba1f44ba",
   "listSDFiles": "ef1834e1ad72972635d4e969f70d66a4e2cd9c63e40e7ce3216ea8981454fbce",
   "initializeMagneticDiagnostics": "ddf6ad8eb951726b5427942231c34548744caa3274234a08a81911b62bf2e71a",
   "sampleMagneticDiagnostics": "986fadd2822b1f00c68b3853db38d08e873f5493385029d7324550728c98ae3f",
@@ -220,5 +220,8 @@
   "serviceCleanNight": "5163ab3d36d70dcd6d2ce0a44e9ae73e430dc82b047c8e2a51d8689fac12a428",
   "verifyCurrentSDCheckpoint": "82ab2b904a50d1071f7e02cbdd655a8eba244f6391f7a0fa0a361a7e124bce8f",
   "cardHasPassageTail": "b6a7162c83ada8c1f94c83cb768499de079d9607888408211ec354665ed98fd8",
-  "verifyMixedPatrolBank": "df10fbcb2a4ccfa12111cab888c10e2f828ece8ffebcf5d7a0e351bf8b8a07a0"
+  "verifyMixedPatrolBank": "df10fbcb2a4ccfa12111cab888c10e2f828ece8ffebcf5d7a0e351bf8b8a07a0",
+  "matchesGateClose": "e1bb94e94b7261981528cccb257adf597e8283b46763d83f3ee93c36936d4524",
+  "gateSeasonTextEquals": "eba4e82861cb1665c6fdddfeca46f1ab2a50b7c0ca051951cdeb949f8595e097",
+  "reconcileGateDec4Season": "45b042936284d3120662e047b949bedf29dc7a56373399b43b56e4a4b6abc5bb"
 }

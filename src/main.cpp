@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.04.2-review — Reconcile the approved December 2 Gate season baseline once before the Dec 4 show.
  * 26.12.04.1-review — Label Gate season exits and complete healthy overnight cleanup with patrol traffic.
  * 26.12.03.7-review — Release certified clean days overnight and retain SD failures for inspection.
  * 26.12.03.6-review — Stop daytime SD archiving and discard the authorized Gate backlog at boot.
@@ -136,10 +137,11 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.04.1-review";
+const char FWVersion[] = "26.12.04.2-review";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
+#include "traffic/GateDec4Season.h"
 void setup() {
     Serial.begin(115200);
     pinMode(beamAPin, INPUT_PULLDOWN);pinMode(beamBPin, INPUT_PULLDOWN);
@@ -302,6 +304,7 @@ void setup() {
     //on reboot, get totals saved on SD Card
     initializeOperatingSettings();
     getSavedValuesOnReboot();  // Update/reset counts based on reboot day
+    reconcileGateDec4Season();
     daysRunning = recordingDaysRunning();
     MQTTreconnect();
     publishRecordingCalendar();

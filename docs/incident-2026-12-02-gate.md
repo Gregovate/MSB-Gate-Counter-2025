@@ -152,3 +152,29 @@ At 4:03:46 p.m. Central on December 3 the installed Gate booted 26.12.03.6-revie
 Greg's December 4 morning file managers showed Car at 4,420 official season entries and Gate at 4,386 season exits. Daily entries and exits had both reset to zero. Gate had 3,249 free flash slots. The authoritative show attendance comes from Car. Gate's historical `Cars/ShowTotal`, `/storageStatus` field `show` and CSV column `ShowTotal` carry its own season exits inside the Gate counting window. The Gate file manager and report viewer use the label **Season exits**. The wire and on-card fields retain their names for existing consumers.
 
 December 3 began at 3,960 live entries and 3,924 live exits. The increases to the December 4 readings are 460 and 462. At 9:06 p.m. the live dashboard had shown 460 entries and 460 exits. The final two-exit difference cannot be assigned to particular passages from these readings alone. December 2 video recovered 68 missed exits. The rebuilt log was verified, but the Gate's attempted season correction to 3,992 was never confirmed. Adding those 68 to the December 4 Gate baseline gives a reconciled estimate of 4,454 season exits, 34 more than official entries, assuming no intervening manual adjustment. This is a reconciliation calculation. No new correction is authorized or applied by this release.
+
+## December 4 production SD review and Gate season correction
+
+Greg authorized a single correction of the Gate season exits after reviewing the current SD files. The laptop read the production card before any correction. The whole-card collector timed out listing /GC/2026/TrafficJournal. All 29 selected production and root recovery files in Gate-count-review-20261204-111044-301.zip matched their manifest lengths and SHA-256 digests. ZIP SHA-256 was 92edd2f871ba67c0ad064f7bda98c6e941a80aa958a46eb6869da48ea609fd21. Both status captures identified espGateCounter on 26.12.03.6-review with a healthy journal, SD available, zero daily and 4,386 season exits.
+
+| Local show night | Official exit buckets | Official exits | Correct cumulative exits |
+|---|---|---:|---:|
+| December 1 close | 81, 124, 101, 53, 7 | 366 | 3,609 |
+| December 2 | 89, 113, 112, 58, 11 | 383 | 3,992 |
+| December 3 | 115, 172, 114, 55, 6 | 462 | 4,454 |
+
+The 215,363-byte ExitLog.csv (SHA-256 82a655aa48001e5c405622bca7da3e5163165b7f2836b02ddebae73dd0336657) begins with the verified 193,410-byte rebuild. Its final two December 3 passages were at 21:14:43 and 21:18:54. The December 2 summary CSVs already show 3,992. The next night's CSVs and closed binary report 4,386, equal to the original uncorrected 3,924 plus 462. The December 4 SD checkpoint and SHOWTOT.txt also show 4,386. The December 2 closed binary is original evidence of the earlier 315 official exits. These historical files remain as captured. Car season attendance is a separate measure.
+
+### Apply the verified live baseline
+
+The operator builds and flashes Gate 26.12.04.2-review from review/sd-fallback-clean-night using the ordinary firmware-only upload. Before 16:30 park time on December 4, the boot routine checks the production card, both verified close records, flash and SD count state, today's official hours and current season export. At the expected baseline it commits 4,454 through the existing journal correction path. A fixed nonce prevents replay. Boot readback covers today's SD checkpoint and SHOWTOT.txt. New pre-show patrol counts are preserved. There is no background correction, historical file rewrite or journal erase. After the window this build performs no correction.
+
+Verify on the park laptop:
+
+```powershell
+Invoke-RestMethod 'http://192.168.3.30/storageStatus' | Select-Object firmware,dec4SeasonCorrection,daily,show,countsReady,journalHealth
+```
+
+Success is dec4SeasonCorrection VERIFIED and show 4454 before the next official passage. Any other repair status needs inspection. Do not submit the December 3 absolute MQTT value. Host rehearsal uses copies of the December 2 and 3 closed snapshots and December 4 checkpoint and covers reboot, interrupted text export, patrols and guard failures. Live execution is pending until the operator reports readback.
+
+The [current-season SD backup for both counters](https://github.com/Gregovate/MSB-Show-Controls/blob/review/counter-sd-backups/docs/counter-sd-backup.md) keeps the large passage logs and both nightly reports off the controller.

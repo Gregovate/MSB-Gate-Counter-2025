@@ -33,6 +33,7 @@ char seasonFolder[32]="/GC/2026";
 #endif
 const char* THIS_MQTT_CLIENT="espGateCounter";const char* FWVersion="test";
 bool sdAvailable=false,ready=true;int totalDailyCars=19,totalShowCars=21;
+const char* gateDec4SeasonStatus(){return "VERIFIED";}
 bool countsReady(){return ready;}const char* trafficJournalHealth(){return "OK";}
 const char* trafficJournalArchiveHealth(){return sdAvailable?"OK":"SD_OFFLINE_FLASH_ONLY";}
 uint32_t trafficJournalFreeRecords(){return 3249;}const char* beamCaptureHealth(){return "OK";}
@@ -56,6 +57,7 @@ int main(){setupFileManagerRoutes();AsyncWebServerRequest req;
  server.routes.at("/storageStatus")(&req);assert(req.result.status==200);
  assert(req.result.body.find("\"sdAvailable\":false")!=std::string::npos);
  assert(req.result.body.find("\"journalFreeRecords\":3249")!=std::string::npos);
+ assert(req.result.body.find("\"dec4SeasonCorrection\":\"VERIFIED\"")!=std::string::npos);
  assert(totalDailyCars==19 && totalShowCars==21);
  server.routes.at("/listFiles")(&req);assert(req.result.status==503);
  sdAvailable=true;server.routes.at("/listFiles")(&req);
