@@ -217,7 +217,8 @@
   "sealCleanJournalDay": "4976b5b6acebc25311e5dead6013e81ed67c2cbeaa650a2d46001a19b2347b64",
   "verifyCleanClose": "7f20c8f7167ecee3868236c93a18a1c987747826294d4757f4ba64493bd1493d",
   "acknowledgeStorageRecovery": "2659525ccc7fd8215bf00058e8508ed282b8193344711562b2b10aab33a59163",
-  "serviceCleanNight": "1949c0d253cacdd4a92e093ca5ee200820df361a56ed3afd433900edf1f7b7d8",
+  "serviceCleanNight": "5163ab3d36d70dcd6d2ce0a44e9ae73e430dc82b047c8e2a51d8689fac12a428",
   "verifyCurrentSDCheckpoint": "82ab2b904a50d1071f7e02cbdd655a8eba244f6391f7a0fa0a361a7e124bce8f",
-  "cardHasPassageTail": "b6a7162c83ada8c1f94c83cb768499de079d9607888408211ec354665ed98fd8"
+  "cardHasPassageTail": "b6a7162c83ada8c1f94c83cb768499de079d9607888408211ec354665ed98fd8",
+  "verifyMixedPatrolBank": "df10fbcb2a4ccfa12111cab888c10e2f828ece8ffebcf5d7a0e351bf8b8a07a0"
 }

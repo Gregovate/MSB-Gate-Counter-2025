@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.04.1-review — Label Gate season exits and complete healthy overnight cleanup with patrol traffic.
  * 26.12.03.7-review — Release certified clean days overnight and retain SD failures for inspection.
  * 26.12.03.6-review — Stop daytime SD archiving and discard the authorized Gate backlog at boot.
  * 26.12.03.5-review — Replay elapsed beam deadlines; publish live exits and draw the OLED before storage.
@@ -135,7 +136,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.03.7-review";
+const char FWVersion[] = "26.12.04.1-review";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
