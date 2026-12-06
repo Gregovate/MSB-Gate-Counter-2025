@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.05.3-review — Verify broker round trips and reconnect on silent reporting loss.
  * 26.12.05.2-review — Both counters use one MQTT broker and the same reconnect and telemetry code.
  * 26.12.05.1-review — Retry each configured MQTT broker after a failed Gate handshake.
  * 26.12.04.2-review — Reconcile the approved December 2 Gate season baseline once before the Dec 4 show.
@@ -139,7 +140,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.05.2-review";
+const char FWVersion[] = "26.12.05.3-review";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"

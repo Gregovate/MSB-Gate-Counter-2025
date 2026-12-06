@@ -29,12 +29,12 @@ void setupFileManagerRoutes() {
             "{\"device\":\"%s\",\"firmware\":\"%s\",\"seasonFolder\":\"%s\","
             "\"sdAvailable\":%s,\"countsReady\":%s,\"journalHealth\":\"%s\","
             "\"journalArchive\":\"%s\",\"journalFreeRecords\":%lu,"
-            "\"mqttState\":\"%s\",\"mqttBrokerSlot\":%d,\"mqttConnectAttempts\":%lu,\"mqttFailedAttempts\":%lu,"
+            "\"mqttState\":\"%s\",\"mqttBrokerSlot\":%d,\"mqttConnectAttempts\":%lu,\"mqttFailedAttempts\":%lu,\"mqttEchoTimeouts\":%lu,"
             "\"dec4SeasonCorrection\":\"%s\",\"beamCaptureHealth\":\"%s\",\"beamCaptureDropped\":%lu,\"daily\":%d,\"show\":%d}",
             THIS_MQTT_CLIENT,FWVersion,activeSeason.c_str(),sdAvailable?"true":"false",
             countsReady()?"true":"false",trafficJournalHealth(),trafficJournalArchiveHealth(),
             static_cast<unsigned long>(trafficJournalFreeRecords()),
-            mqtt.state,mqtt.brokerSlot,mqtt.attempts,mqtt.failures,gateDec4SeasonStatus(),beamCaptureHealth(),
+            mqtt.state,mqtt.brokerSlot,mqtt.attempts,mqtt.failures,mqtt.echoTimeouts,gateDec4SeasonStatus(),beamCaptureHealth(),
             static_cast<unsigned long>(beamCaptureDropped()),totalDailyCars,totalShowCars);
         auto* response=request->beginResponse(200,"application/json",payload);
         response->addHeader("Cache-Control","no-store");request->send(response);
