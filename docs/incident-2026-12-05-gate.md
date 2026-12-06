@@ -110,3 +110,9 @@ For field acceptance, observe the direct Gate status and Home Assistant on a wit
 ## Paired reporting recovery candidate
 
 Version `26.12.05.3-review` adds a broker round trip independent of both the 30-second telemetry heartbeat and MQTT keepalive. In the silent-publish comparison, the previous candidate kept its TCP connection and its subscriber stayed at 3. The revised Gate reconnected and delivered 283 through the same live broker. No hardware reboot or count correction was involved. The December 5 field gap still has no established initiating cause. The [shared firmware record](Shared_Counter_Firmware.md#december-5-silent-reporting-recovery) describes the fault injection, the Car result and the limits of the test.
+
+### December 6 pre-reboot storage warning
+
+Both counters reported firmware `26.12.06.1-review`. Gate held 2,228 free slots and reported `PREBOOT_PASSAGE_UNCONFIRMED`. The old check looked for an individual recovery archive file before the clean interval. It could raise that warning even when Gate successfully appended the passage to ExitLog.csv.
+
+In `26.12.06.2-review` both counters can verify a complete closed show across a mid-show restart. The host verifier passed on the four files in Greg’s December 6 ZIP using simulated flash events derived from those rows. Tests also rejected missing, duplicate and modified passages and a damaged checkpoint. The ZIP contains no flash dump. The installed Gate must independently compare its own flash records and production card before extending its clean receipt. Successful verification clears the device warning. Bank release stays overnight.

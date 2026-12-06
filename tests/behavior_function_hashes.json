@@ -207,17 +207,17 @@
   "replayGateSample": "d4d339b966006b8fec9649e911a51076be71d2d0bb4b374aa52f93706ac96c9a",
   "drawExitCount": "ecfe9d59bb9aa426a14164f692db7d522afcd6e3d491b60b63bef0aa5305d0eb",
   "serviceConnectedBroker": "b4e6488cd67564a59e07e4b8fdf27cf2ee3863052a9a9f054bf423898a0f83a3",
-  "journalArchiveBusy": "e0527d1f0de8983d3b50a7a975ca55a632c4ab492fb65ff3fd6d84a459400bfd",
+  "journalArchiveBusy": "63a88b215a919b232df4ad8784f9038ea6b6eeb1f9605dd0bb8ff5f43f24cd63",
   "hourlyCsvBusy": "408cb60303fbcca31195694f9a4171662cfb534082f0429d3b36e3873f4c44f4",
   "saveSDGuard": "c6f3f0fa74eb852f0b5c7470461581af919f75cc3bd18ccb7deefdc134d02c14",
   "loadSDGuard": "ad8f9f83ad82bf734214e28487ac0f2b7a5989f86892a8731b91beca3f429bfb",
   "beginSDMonitoring": "7289ae724d41d222d116e6e3560751f25504c02cf9938cb0ba18967bb1c7e8f3",
   "observePassageAppend": "e70fb74b2e53a480333f60259bc5dfb21b085ea8880d0741ad4ba132e1f585b7",
-  "noteStorageIncident": "32653f29988a5299253247bd326ceb064daa7c9442f39811be6f9cd59a20a695",
+  "noteStorageIncident": "f53d82904b61ae23a88610d10efa626b20b6b70dfa47a02c9b7cef359cca7c12",
   "sealCleanJournalDay": "4976b5b6acebc25311e5dead6013e81ed67c2cbeaa650a2d46001a19b2347b64",
   "verifyCleanClose": "7f20c8f7167ecee3868236c93a18a1c987747826294d4757f4ba64493bd1493d",
   "acknowledgeStorageRecovery": "2659525ccc7fd8215bf00058e8508ed282b8193344711562b2b10aab33a59163",
-  "serviceCleanNight": "5163ab3d36d70dcd6d2ce0a44e9ae73e430dc82b047c8e2a51d8689fac12a428",
+  "serviceCleanNight": "21c973dd0801214a0b6a76f467965f858192fd28dd805db7a311891faad2c415",
   "verifyCurrentSDCheckpoint": "82ab2b904a50d1071f7e02cbdd655a8eba244f6391f7a0fa0a361a7e124bce8f",
   "cardHasPassageTail": "b6a7162c83ada8c1f94c83cb768499de079d9607888408211ec354665ed98fd8",
   "verifyMixedPatrolBank": "df10fbcb2a4ccfa12111cab888c10e2f828ece8ffebcf5d7a0e351bf8b8a07a0",
@@ -240,5 +240,6 @@
   "publishHeartbeatAndCounts": "be8b3cd22a7ac158dd4676f38b4cca5b0fa7fa25eed512c01e9ec26ba99a7050",
   "publishDeviceAlarm": "66c1db48d289332d3507dbbf9c19e6e12bfd357e91c76c66b19429cd4c302967",
   "publishDeviceDiagnostics": "6d81fa0dea15124331b39b7df052f2f52c402fbc85f7cd7e6fcba58451b1d10a",
-  "subscribeDeviceTopics": "3abd84360e1fe96c8612db173425023f4845da4d48b2e5005954e074587d7c47"
+  "subscribeDeviceTopics": "3abd84360e1fe96c8612db173425023f4845da4d48b2e5005954e074587d7c47",
+  "servicePrebootPassageAudit": "5020c7ad61842a0a9b2181b58f5ac4e64be7ba09a4522ba62253fb30507a9446"
 }
