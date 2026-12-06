@@ -38,6 +38,23 @@ Greg confirmed that the park uses **one MQTT broker at 192.168.3.20:1883**. The 
 
 Both projects now use the same single-broker implementation in `26.12.05.2-review`. See [the shared networking and source comparison](Shared_Counter_Firmware.md). Hardware validation remains open.
 
+### Extract the December 5 Mosquitto evidence
+
+On the park Home Assistant Mosquitto broker **Log** tab, clear the search box. Use the download arrow above the messages. Choose **All** if offered, otherwise the largest available number of lines. Keep the downloaded text file as the original. The search box alone can miss connections identified only by address.
+
+Run `python .\tools\extract_dec5_broker_log.py` from this checkout on the laptop. Choose the downloaded log in the file picker, or pass its quoted path as the final argument. The tool streams the file locally, writes a new ZIP under `%LOCALAPPDATA%\MSB-Recovery` and prints its full path. The ZIP contains:
+
+- `coverage.txt` gives the earliest and latest timestamps in the full export, dated activity in the requested window, and matching line count.
+- `counter-events.txt` gives source line numbers and broker messages from **12:50–18:30 inclusive, park time**. It includes session events for Gate and Car by client ID or IP, broker startup/shutdown, and inbound heartbeat or live count publishes when Mosquitto logged them.
+
+If the export begins after the incident and the park HA Terminal is available, run the following there. It reads up to 100,000 of the newest retained broker entries into a uniquely named file in the HA shared folder.
+
+```sh
+dir=$(mktemp -d /share/Gate-Mosquitto-XXXXXX) && ha addons logs core_mosquitto --lines 100000 > "$dir/mosquitto.log" && echo "$dir/mosquitto.log"
+```
+
+From the laptop file picker, open `\\192.168.3.20\share` and select that file. If HAOS rebooted in the interval, use **Settings → System → Logs → Mosquitto broker → Show HAOS startups** to select the earlier startup if retained, and extract it separately. Missing dated rows or missing client matches leave the disconnect cause unresolved.
+
 ## Earlier multiple-broker experiment (superseded for the park)
 
 The installed Gate source starts the broker handshake on a worker task. Its foreground retry loop started again at the first broker each time it polled for the result. After the first broker failed, Gate started the second broker. When that attempt failed, the foreground consumed the second broker's failure while positioned at the first broker and started the second broker again. In a three-broker test the attempt order was 1, 2, 2, 2, 2, 2, 2, 2. The restored first broker was never retried. At the park a reboot returned the exit count to MQTT. The incident record has no broker disconnect reason or pre-reboot retry trace that identifies what happened at 13:00.
