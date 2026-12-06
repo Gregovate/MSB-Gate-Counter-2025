@@ -30,6 +30,18 @@ Greg requires automatic notice on his phone through Home Assistant as well as th
 
 For the December 5 reconstruction, use the timestamped passage rows in the closed-night Car and Gate backups to rebuild entry and exit flow. An occupancy history also needs a credible starting balance and the respective count windows. Gate's logged occupancy column depends on the last entrance report it received. Recalculating from individual passage times avoids propagating a stale entrance value through the outage. Camera evidence is needed wherever the logs cannot account for physical crossings, including the reboot interval.
 
+## December 6 review of the Gate SD files
+
+Greg collected `ExitLog.csv`, `ShowSummary.csv`, `ShowSummaryBuckets.csv` and `ClosedCounts-20261205.bin` in `Gate-Dec5-20261206-084346-136.zip`. The ZIP passed its CRC checks. Its SHA-256 is `60a6fb70b3340545392ec62eb2a3ce93697d6bc2cc770a013cca814f6af89134`.
+
+The December 5 log has 1,007 time-ordered rows with consecutive exit numbers 1 through 1,007. The first is at 17:17:29 and the last at 21:23:52. Counting those rows by hour gives 203, 267, 284, 240 and 13. The bucket report and the snapshot's official hour counters agree in every bucket. The cumulative report reads 203, 470, 754, 994 and 1,007. Season exits increased from 5,178 to 6,185.
+
+The dated, 224-byte closing snapshot passed its firmware checksum (`0x74370873`). It marks the official counts complete and records the opening reset for December 5. The reset has no timestamp. The daily counter at close reads 1,010. The hour starting at 22:00 contains three exits outside the official window, which accounts for the difference from 1,007. The pre-show three displayed in Home Assistant cannot account for those three late exits.
+
+For every exit numbered 1 through 279, adding the exit number to the logged occupancy gives exactly seven. Gate was computing occupancy using a stale entrance total. At 18:16:27 exit 279 recorded −272 in park. Exits 280 through 283 recorded `unknown`. Exit 283 is at 18:17:13. After the reported 18:17:20 reboot, exit 284 at 18:17:41 recorded 138 in park, implying an entrance total of 422. Exit 422 at 18:46:53 also recorded unknown occupancy. These files show uninterrupted numbering across the reboot and establish that Gate kept logging while live reporting failed. They cannot establish whether a vehicle crossed while the hardware was restarting or establish the initiating network fault.
+
+The evidence supports keeping the official Gate total. Keep the unresolved pre-boot journal records until device recovery verification and the documented [storage incident acknowledgement](NightlyJournal.md#inspect-an-actual-fault). The four SD files do not identify the specific held flash sequence.
+
 ## Single park broker and December 5 diagnosis
 
 Greg confirmed that the park uses **one MQTT broker at 192.168.3.20:1883**. The multiple-broker reproduction below describes a defect in an old configuration path. It does not reproduce the interruption on the confirmed single-broker setup. With exactly one configured broker, the installed Gate reconnect source, the shared Gate candidate and the shared Car candidate each resumed publishing a current total to an independent subscriber after an ordinary broker restart. The test used Mosquitto 2.0.21, PubSubClient 2.8, the production MQTT socket wrapper and reconnect code, and host clock and I/O adapters. The counts in the test were fixtures.
