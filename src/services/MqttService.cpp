@@ -1,4 +1,5 @@
 #include "traffic/Firmware.h"
+#include "traffic/CounterMqttSession.h"
 #include "traffic/MagneticDiagnostics.h"
 
 
@@ -51,22 +52,8 @@ void publishMQTT(const char *topic, const String &message) {
 
 
 
-void KeepMqttAlive() {
-    detectCar(); // Service captured exits between heartbeat publication groups.
-    publishMagneticDiagnostics();
+void publishHeartbeatAndCounts() {
     inParkCars=carCounterCars-totalDailyCars;
-    publishTimingConfig();
-    publishOperatingSettings();
-    publishMQTT(MQTT_PUB_ALARM, gateStuckAlarmActive ? "ALARM_GATE_STUCK" : "CLEAR", true);
-    publishHourlySnapshot();
-    detectCar();
-    publishCountHealth();
-    detectCar();
-    publishRecordingCalendar();
-
-    // ---- Heartbeat (retained, ONLY here) ----
-    publishFirmwareVersion();
-
     const String balance = occupancyText();
     publishMQTT(
         MQTT_PUB_HEARTBEAT,
@@ -79,18 +66,18 @@ void KeepMqttAlive() {
         "}",
         true
     );
-
-    // Shared environment service owns periodic publication and validity.
-
-    // ---- Retained core counts ----
     publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
+    publishMQTT(MQTT_PUB_SHOWTOTAL,   String(totalShowCars), true);
     publishMQTT(MQTT_PUB_INPARK_CARS, balance, true);
-    publishMQTT(MQTT_PUB_SHOWTOTAL,   String(totalShowCars),  true);  // if you want it retained too
+}
 
-    // ---- WiFi diagnostics (retained, NEW TREE topics) ----
-    publishWifiTelemetry();
+void publishDeviceAlarm() {
+    publishMQTT(MQTT_PUB_ALARM, gateStuckAlarmActive ? "ALARM_GATE_STUCK" : "CLEAR", true);
+}
 
-    // DO NOT touch start_MqttMillis here anymore
+void publishDeviceDiagnostics(bool reconnecting) {
+    (void)reconnecting;
+    publishMagneticDiagnostics();
 }
 
 void debugInPark(const char* reason) {
