@@ -30,7 +30,15 @@ Greg requires automatic notice on his phone through Home Assistant as well as th
 
 For the December 5 reconstruction, use the timestamped passage rows in the closed-night Car and Gate backups to rebuild entry and exit flow. An occupancy history also needs a credible starting balance and the respective count windows. Gate's logged occupancy column depends on the last entrance report it received. Recalculating from individual passage times avoids propagating a stale entrance value through the outage. Camera evidence is needed wherever the logs cannot account for physical crossings, including the reboot interval.
 
-## Gate MQTT reconnect defect and repair
+## Single park broker and December 5 diagnosis
+
+Greg confirmed that the park uses **one MQTT broker at 192.168.3.20:1883**. The multiple-broker reproduction below describes a defect in an old configuration path. It does not reproduce the interruption on the confirmed single-broker setup. With exactly one configured broker, the installed Gate reconnect source, the shared Gate candidate and the shared Car candidate each resumed publishing a current total to an independent subscriber after an ordinary broker restart. The test used Mosquitto 2.0.21, PubSubClient 2.8, the production MQTT socket wrapper and reconnect code, and host clock and I/O adapters. The counts in the test were fixtures.
+
+**The cause of Saturday's field interruption remains open.** Direct Gate counts advanced while MQTT displayed three. The available captures cannot pinpoint the initial loss of reporting or establish an exact number of missed passages. The missing evidence is the park broker's dated log for client `espGateCounter` around 13:00:43 and its reconnect at 18:17:20. If retained, also compare `espCarCounter` at those times for a simultaneous disconnect.
+
+Both projects now use the same single-broker implementation in `26.12.05.2-review`. See [the shared networking and source comparison](Shared_Counter_Firmware.md). Hardware validation remains open.
+
+## Earlier multiple-broker experiment (superseded for the park)
 
 The installed Gate source starts the broker handshake on a worker task. Its foreground retry loop started again at the first broker each time it polled for the result. After the first broker failed, Gate started the second broker. When that attempt failed, the foreground consumed the second broker's failure while positioned at the first broker and started the second broker again. In a three-broker test the attempt order was 1, 2, 2, 2, 2, 2, 2, 2. The restored first broker was never retried. At the park a reboot returned the exit count to MQTT. The incident record has no broker disconnect reason or pre-reboot retry trace that identifies what happened at 13:00.
 
@@ -44,6 +52,6 @@ Gate candidate `26.12.05.1-review` keeps the broker index until that broker's ha
 | Other host cases | Single broker, third broker, failed worker creation, required subscription write failure, repeated disconnects and Wi-Fi recovery. |
 | ESP32 and park | Operator build and field verification outstanding. This test does not establish the number of physical exits during the incident. |
 
-The regression test is `python -m unittest discover -s tests -p test_gate_broker_retry.py`. The file manager's existing read-only `/storageStatus` response now includes `mqttState`, `mqttBrokerSlot` (one-based, zero before the first attempt), `mqttConnectAttempts` and `mqttFailedAttempts` since boot. These are local session diagnostics. End-to-end confirmation comes from a fresh Gate heartbeat and the same new exit in Home Assistant and the Gate's direct count.
+The historical regression test was `test_gate_broker_retry.py`. Both projects now run `python -m unittest discover -s tests -p test_mqtt_broker_retry.py` for single-broker operation. The file manager's existing read-only `/storageStatus` response now includes `mqttState`, `mqttBrokerSlot` (one-based, zero before the first attempt), `mqttConnectAttempts` and `mqttFailedAttempts` since boot. These are local session diagnostics. End-to-end confirmation comes from a fresh Gate heartbeat and the same new exit in Home Assistant and the Gate's direct count.
 
 For field acceptance, observe the direct Gate status and Home Assistant on a witnessed exit. A controlled broker interruption belongs on an isolated test network or in an operator-selected maintenance window. Confirm that counts taken offline reach Home Assistant when the broker returns, the heartbeat boot timestamp stays the same and the current timestamp advances. Preserve the December 5 Mosquitto log for `espGateCounter` if available. Check which configured slot points to the park broker when comparing retries.

@@ -65,7 +65,7 @@ void KeepMqttAlive() {
     publishRecordingCalendar();
 
     // ---- Heartbeat (retained, ONLY here) ----
-    publishMQTT(MQTT_PUB_FIRMWARE, String(FWVersion), true);
+    publishFirmwareVersion();
 
     const String balance = occupancyText();
     publishMQTT(
@@ -88,32 +88,9 @@ void KeepMqttAlive() {
     publishMQTT(MQTT_PUB_SHOWTOTAL,   String(totalShowCars),  true);  // if you want it retained too
 
     // ---- WiFi diagnostics (retained, NEW TREE topics) ----
-    publishMQTT(MQTT_PUB_WIFI_RSSI, String(WiFi.RSSI()), true);
-    publishMQTT(MQTT_PUB_WIFI_SSID, WiFi.SSID(),        true);
-    publishMQTT(MQTT_PUB_WIFI_IP,   WiFi.localIP().toString(), true);
+    publishWifiTelemetry();
 
     // DO NOT touch start_MqttMillis here anymore
-}
-
-void publishHello(const char* status, const char* msg, bool retainFlag) {
-  char buf[256];
-
-  snprintf(buf, sizeof(buf),
-      "{"
-        "\"device\":\"%s\","
-        "\"status\":\"%s\","
-        "\"fw\":\"%s\","
-        "\"boot\":\"%s\","
-        "\"msg\":\"%s\""
-      "}",
-      THIS_MQTT_CLIENT,
-      status,
-      FWVersion,
-      bootTimestamp.c_str(),
-      msg
-  );
-
-  publishMQTT(MQTT_PUB_HELLO, String(buf), retainFlag);
 }
 
 void debugInPark(const char* reason) {

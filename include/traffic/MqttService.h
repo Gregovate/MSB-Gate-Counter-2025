@@ -4,7 +4,6 @@
 // Service interface; definitions are compiled once in src/services.
 void KeepMqttAlive();
 void retryLiveCountPublish();
-void publishHello(const char* status, const char* msg, bool retainFlag);
 void debugInPark(const char* reason);
 bool topicIs(const char* t, const char* target);
 void publishStateExitInPark();

@@ -8,3 +8,8 @@ void checkWiFiConnection();
 void configureWifiAccessPoints();
 
 void configureAdditionalWifiAccessPoints();
+
+void publishFirmwareVersion();
+void publishWifiTelemetry();
+void subscribeCounterSettings();
+void publishReconnectNetworkDiagnostics();

@@ -1,6 +1,8 @@
 #include "traffic/Firmware.h"
 #include "secrets.h"
-#include "traffic/GateMqttStatus.h"
+#include "traffic/DeviceBrokerConfig.h"
+#include "traffic/MqttReportingStatus.h"
+#include "traffic/CounterMqttSession.h"
 #include <atomic>
 
 // Extracted from the production baseline; behavior fixes are separate changes.
@@ -47,7 +49,7 @@ void setup_wifi() {
 namespace {
 // Only the main loop selects brokers. HTTP reads cached diagnostics without
 // touching PubSubClient while the handshake task owns its socket.
-enum class ReportingPhase { Starting, WaitingForWifi, Connecting, Connected, RetryWait };
+enum class ReportingPhase { Starting, WaitingForWifi, Connecting, Connected, RetryWait, MissingBroker };
 std::atomic<ReportingPhase> reportingPhase{ReportingPhase::Starting};
 
 void setReportingPhase(ReportingPhase phase) {
@@ -59,116 +61,83 @@ std::atomic<unsigned long> connectAttempts{0};
 std::atomic<unsigned long> failedAttempts{0};
 }
 
-GateMqttStatus gateMqttStatus() {
-    static const char* const labels[] = {"STARTING", "WAITING_FOR_WIFI", "CONNECTING", "CONNECTED", "RETRY_WAIT"};
+MqttReportingStatus mqttReportingStatus() {
+    static const char* const labels[] = {"STARTING", "WAITING_FOR_WIFI", "CONNECTING", "CONNECTED", "RETRY_WAIT", "BROKER_NOT_CONFIGURED"};
     return {labels[static_cast<unsigned>(reportingPhase.load())], attemptedSlot.load(),
             connectAttempts.load(), failedAttempts.load()};
 }
 
-static void publishGateReconnectSnapshot(int brokerIndex) {
-    lastBeamAState=lastBeamBState=-1; // Republish both physical levels on the next drain.
-    Serial.printf("Connected to MQTT server: %s\n", mqtt_configs[brokerIndex].server);
+void publishHello(const char* status, const char* msg, bool retainFlag) {
+  char buf[256];
 
-    // Display connection status
-    display.setTextSize(1);
-    display.setTextColor(WHITE);
-    display.setCursor(0,line5);
-    display.println("MQTT Connect");
-    display.display();
-    Serial.println("connected!");
-    Serial.println("Waiting for Car");
+  snprintf(buf, sizeof(buf),
+      "{"
+        "\"device\":\"%s\","
+        "\"status\":\"%s\","
+        "\"fw\":\"%s\","
+        "\"boot\":\"%s\","
+        "\"msg\":\"%s\""
+      "}",
+      THIS_MQTT_CLIENT,
+      status,
+      FWVersion,
+      bootTimestamp.c_str(),
+      msg
+  );
 
-    // Once connected, publish an announcement (retained)
-    publishHello("online", "Gate Counter ONLINE", true);
-    publishMQTT(MQTT_PUB_FIRMWARE, FWVersion, true);
-    publishMQTT(MQTT_PUB_SEASON_YEAR,   String(determineSeasonYear(rtc.now())), true);
-    publishMQTT(MQTT_PUB_SEASON_FOLDER, seasonFolder, true);
+  publishMQTT(MQTT_PUB_HELLO, String(buf), retainFlag);
+}
 
+void publishReconnectNetworkDiagnostics() {
+    publishWifiTelemetry();
+    publishDebugEvent("online", "ssid=" + WiFi.SSID() +
+                      " rssi=" + String(WiFi.RSSI()) + " ip=" + WiFi.localIP().toString(), true);
+}
 
-    publishEnvironmentState(); // Same validity-aware reconnect state on both devices.
-
-    // retained core counts
-    publishMQTT(MQTT_PUB_EXIT_CARS,   String(totalDailyCars), true);
-    publishMQTT(MQTT_PUB_INPARK_CARS, occupancyText(),     true);
-
-    // ===== WiFi telemetry (retained) =====
-    publishMQTT(MQTT_PUB_WIFI_SSID, WiFi.SSID(), true);
-    publishMQTT(MQTT_PUB_WIFI_RSSI, String(WiFi.RSSI()), true);
-    publishMQTT(MQTT_PUB_WIFI_IP,   WiFi.localIP().toString(), true);
-
-    // GAL 25-11-22: retained online snapshot for remote debugging
-    publishDebugEvent(
-        "online",
-        "ssid=" + WiFi.SSID() +
-        " rssi=" + String(WiFi.RSSI()) +
-        " ip=" + WiFi.localIP().toString(),
-        true
-    );
-
-    // Subscribe to necessary topics (NEW TREE)
-    mqtt_client.subscribe(MQTT_SUB_CC_SHOW_TOTAL);
-    mqtt_client.subscribe(MQTT_SUB_GATE_RESET_DAILY);
-    mqtt_client.subscribe(MQTT_SUB_GATE_RESET_SHOW);
-    mqtt_client.subscribe(MQTT_SUB_GATE_RESET_DOM);
-    if(mqtt_client.publish(MQTT_SUB_GATE_RESET_DAYS,"",true))mqtt_client.subscribe(MQTT_SUB_GATE_RESET_DAYS);
-    mqtt_client.subscribe(MQTT_SUB_GATE_TIMEOUT);
-    mqtt_client.subscribe(MQTT_SUB_CARMS);
-    mqtt_client.subscribe(MQTT_SUB_LOGGING);
-    mqtt_client.subscribe(MQTT_SUB_CC_SHOW_START_DATE);
-    mqtt_client.subscribe(MQTT_SUB_CC_DAY_OF_MONTH);
-    mqtt_client.subscribe(MQTT_SUB_CC_DAYS_RUNNING);
-    mqtt_client.subscribe("msb/traffic/CarCounter/Calendar/daysRunningAnchor");
-
-
+void subscribeCounterSettings() {
     mqtt_client.subscribe((String(topic_base_path)+"/Config/operatingSettings").c_str());
     mqtt_client.subscribe((String(topic_base_path)+"/Config/countCorrection").c_str());
     mqtt_client.subscribe((String(topic_base_path)+"/Config/ackStorageRecovery").c_str());
     mqtt_client.subscribe((String(topic_base_path)+"/Config/showStartDate").c_str());
-    KeepMqttAlive();
-
-    // Log subscriptions
-    Serial.println("Subscribed to MQTT topics.");
-    publishMQTT(MQTT_DEBUG_LOG, "MQTT connected and topics subscribed.");
 }
 
 void MQTTreconnect() {
-    static int brokerIndex = 0;
+    // Both counters use exactly one endpoint throughout the boot.
+    static const MqttBrokerSettings broker = configuredMqttBroker();
     static bool waitingForResult = false;
     static unsigned long lastAttempt = 0;
     constexpr unsigned long retryIntervalMs = 5000;
-    if (WiFi.status() != WL_CONNECTED || mqtt_servers_count <= 0) return;
+    if (WiFi.status() != WL_CONNECTED) return;
+    if (!broker.server) {
+        setReportingPhase(ReportingPhase::MissingBroker);
+        return;
+    }
     if (mqttConnectionBusy()) {
         setReportingPhase(ReportingPhase::Connecting);
         return;
     }
 
-    const auto& broker = mqtt_configs[brokerIndex];
     if (waitingForResult) {
         // Consume the result for the same broker that started this handshake.
         // Even an immediately completed worker is consumed on a later pass.
         waitingForResult = false;
         if (pollMqttConnection(broker.username, broker.password)) {
-            if (mqtt_client.subscribe(MQTT_SUB_CC_ENTER_TOTAL)) {
+            if (prepareCounterMqttSession()) {
                 setReportingPhase(ReportingPhase::Connected);
-                publishGateReconnectSnapshot(brokerIndex);
-                brokerIndex = 0; // A later disconnect starts again at the preferred broker.
+                Serial.printf("Connected to MQTT server: %s:%d\n", broker.server, broker.port);
+                displayMqttStatus(true);
+                publishHello("online", OTA_Title " ONLINE", true);
+                publishCounterReconnectSnapshot();
                 return;
             }
-            Serial.println("MQTT entrance subscription failed");
+            Serial.println("MQTT session setup failed");
             mqtt_client.disconnect();
         } else {
             Serial.printf("MQTT connection failed for %s (rc=%d)\n", broker.server, mqtt_client.state());
         }
         ++failedAttempts;
         setReportingPhase(ReportingPhase::RetryWait);
-        brokerIndex = (brokerIndex + 1) % mqtt_servers_count;
-        if (brokerIndex == 0) {
-            display.setTextSize(1);
-            display.setTextColor(WHITE);
-            display.setCursor(0, line6);
-            display.println("MQTT Error");
-            display.display();
-        }
+        displayMqttStatus(false);
         return;
     }
 
@@ -178,7 +147,7 @@ void MQTTreconnect() {
         return;
     }
     lastAttempt = millis();
-    attemptedSlot.store(brokerIndex + 1);
+    attemptedSlot.store(1);
     ++connectAttempts;
     setReportingPhase(ReportingPhase::Connecting);
     if (mqtt_client.getBufferSize() < 768) mqtt_client.setBufferSize(768);
@@ -205,6 +174,17 @@ void checkWiFiConnection() {
 }
 
 void serviceConnectedBroker() {
-    espGateCounter.setReceiveLimit(mqtt_client.getBufferSize());
+    mqttSocket.setReceiveLimit(mqtt_client.getBufferSize());
     mqtt_client.loop();
+}
+
+// Retained telemetry uses identical symbols and payloads in both projects.
+void publishFirmwareVersion() {
+    publishMQTT(MQTT_PUB_FIRMWARE, FWVersion, true);
+}
+
+void publishWifiTelemetry() {
+    publishMQTT(MQTT_PUB_WIFI_RSSI, String(WiFi.RSSI()), true);
+    publishMQTT(MQTT_PUB_WIFI_SSID, WiFi.SSID(), true);
+    publishMQTT(MQTT_PUB_WIFI_IP, WiFi.localIP().toString(), true);
 }

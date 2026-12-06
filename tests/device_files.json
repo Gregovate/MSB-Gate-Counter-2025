@@ -4,11 +4,11 @@
   "src/services/OperatingSettings.cpp": "ffcb6434d480036fcb3a082804170b99a30b1243054ab1e28f597a5b320124cb",
   "tests/operating_release_test.cpp": "20626f83705aac1a060eab1a27e3d9dab241c982fe3c51e06b9f5bead4979374",
   "docs/DHT_Compatibility_20261123.md": "41b87c59bedf2239182d2108ff061bba2532d28af3f8b0d40fd2e58dc90af9ae",
-  "tests/test_file_manager.py": "c6b69cd39efab285ba37a24d23e9eff983af51559ee055bddb0b6da9b9abb03b",
+  "tests/test_file_manager.py": "387f874e5f7599897696508a212231c252a0a0ddbc234c4d2a2a26e6717a303c",
   "include/traffic/FileManagerPage.h": "c0e723a85118ce582487f1c433bdfb9c14bc7822919827ae439036dfeaeaa2e6",
   "data/index.html": "be4341ea73bc2beb266851c93ae06e113fe587872e634749cfd967012c3bbb1b",
   "tests/test_count_recovery.py": "4c58cb9ab0d6ed3f24871756c9f475d65fa7fbc1407a659475090dcee67b8d15",
-  "src/services/FileManagerService.cpp": "0c32f7d7ff5a81f8fe9557027c3307b5e49fe588f445f2f6de76750f9850c3a2",
+  "src/services/FileManagerService.cpp": "28d78dff512ff497842f7257f0d083e571934792483f570915c321087f95d0a1",
   "tests/magnetic_detector_20261203.json": "2c01652d87f801639726a6a4419a3f984cd00e329a9522c69cfdac379380ca68",
   "include/traffic/BeamCapture.h": "7474cfd69153d1101bd6855549572b2fe8df3b000aec180f9f470e7d74d0864e",
   "include/traffic/BeamTimeline.h": "807324a763063cbca3198b55edd601888937d399d6c15911e6c781aa5fd035e9",
@@ -20,5 +20,7 @@
   "include/traffic/GateDec4Season.h": "f64d770fcecd4212029a9d41249a072b18c55999e6d121443edf670f59c594b9",
   "tests/gate_dec4_season_test.cpp": "4f4bc46a56742d6cc04092b9185f086e9589b1284927b966216e6ddc4a2ab310",
   "tests/test_gate_dec4_season.py": "6d16b59bbeca37a956833e35e438a3dc66f88e44f2198ba045662eaad0165172",
-  "tests/fixtures/gate-dec4-before.json": "bee0a68fed15bcd74a90a6fa65e43ce772962fc6619a11b7810576becc362f57"
+  "tests/fixtures/gate-dec4-before.json": "bee0a68fed15bcd74a90a6fa65e43ce772962fc6619a11b7810576becc362f57",
+  "src/services/CounterMqttSession.cpp": "03a1fb5ce596d8ecbb55d6c89614f17ceacfc747cb2767c5239a0abd198b0004",
+  "include/traffic/DeviceBrokerConfig.h": "0e3e366e141cc1acee7b6c7d01d7a36d1e905da63d7f35918bdc578fe1d89cee"
 }

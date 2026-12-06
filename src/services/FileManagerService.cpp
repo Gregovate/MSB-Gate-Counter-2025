@@ -1,5 +1,5 @@
 #include "traffic/Firmware.h"
-#include "traffic/GateMqttStatus.h"
+#include "traffic/MqttReportingStatus.h"
 #include "traffic/GateDec4Season.h"
 #include "traffic/FileManagerPage.h"
 #include "traffic/DailyReportPage.h"
@@ -23,7 +23,7 @@ void setupFileManagerRoutes() {
         // flash writes, journal initialization, bank reclamation or SD recovery.
         // Car uses a char array; Gate uses Arduino String. Normalize before varargs.
         const String activeSeason(seasonFolder);
-        const auto mqtt = gateMqttStatus();
+        const auto mqtt = mqttReportingStatus();
         char payload[800];
         snprintf(payload,sizeof(payload),
             "{\"device\":\"%s\",\"firmware\":\"%s\",\"seasonFolder\":\"%s\","
