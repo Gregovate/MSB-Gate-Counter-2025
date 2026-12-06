@@ -8,6 +8,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 26.12.05.1-review — Retry each configured MQTT broker after a failed Gate handshake.
  * 26.12.04.2-review — Reconcile the approved December 2 Gate season baseline once before the Dec 4 show.
  * 26.12.04.1-review — Label Gate season exits and complete healthy overnight cleanup with patrol traffic.
  * 26.12.03.7-review — Release certified clean days overnight and retain SD failures for inspection.
@@ -137,7 +138,7 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "26.12.04.2-review";
+const char FWVersion[] = "26.12.05.1-review";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"

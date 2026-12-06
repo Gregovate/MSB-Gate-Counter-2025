@@ -1,4 +1,5 @@
 #include "traffic/Firmware.h"
+#include "traffic/GateMqttStatus.h"
 #include "traffic/GateDec4Season.h"
 #include "traffic/FileManagerPage.h"
 #include "traffic/DailyReportPage.h"
@@ -22,15 +23,18 @@ void setupFileManagerRoutes() {
         // flash writes, journal initialization, bank reclamation or SD recovery.
         // Car uses a char array; Gate uses Arduino String. Normalize before varargs.
         const String activeSeason(seasonFolder);
-        char payload[640];
+        const auto mqtt = gateMqttStatus();
+        char payload[800];
         snprintf(payload,sizeof(payload),
             "{\"device\":\"%s\",\"firmware\":\"%s\",\"seasonFolder\":\"%s\","
             "\"sdAvailable\":%s,\"countsReady\":%s,\"journalHealth\":\"%s\","
             "\"journalArchive\":\"%s\",\"journalFreeRecords\":%lu,"
+            "\"mqttState\":\"%s\",\"mqttBrokerSlot\":%d,\"mqttConnectAttempts\":%lu,\"mqttFailedAttempts\":%lu,"
             "\"dec4SeasonCorrection\":\"%s\",\"beamCaptureHealth\":\"%s\",\"beamCaptureDropped\":%lu,\"daily\":%d,\"show\":%d}",
             THIS_MQTT_CLIENT,FWVersion,activeSeason.c_str(),sdAvailable?"true":"false",
             countsReady()?"true":"false",trafficJournalHealth(),trafficJournalArchiveHealth(),
-            static_cast<unsigned long>(trafficJournalFreeRecords()),gateDec4SeasonStatus(),beamCaptureHealth(),
+            static_cast<unsigned long>(trafficJournalFreeRecords()),
+            mqtt.state,mqtt.brokerSlot,mqtt.attempts,mqtt.failures,gateDec4SeasonStatus(),beamCaptureHealth(),
             static_cast<unsigned long>(beamCaptureDropped()),totalDailyCars,totalShowCars);
         auto* response=request->beginResponse(200,"application/json",payload);
         response->addHeader("Cache-Control","no-store");request->send(response);

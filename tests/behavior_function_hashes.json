@@ -47,7 +47,7 @@
   "showTemperatureAverage": "4aee080af561db4767b71395472dc519c4496ef730fd6b3edd78b77023c18000",
   "rememberCompletedEnvironmentHour": "c5b9343686f73dff20a47339d110f2aa1cade6990da67efadcb40ffefb8b0247",
   "publishEnvironmentHourlyState": "5fb30bbe8f6fb714b33820d6eb03b9e8bafda0b3f771c2ae10675649ceb33362",
-  "setupFileManagerRoutes": "49bd6f369705b863cc342b5f056b81a73b9d287fc2fffcd8798844b5ba1f44ba",
+  "setupFileManagerRoutes": "edc191ef3cd7301b6106dd0f0f6a2dbea95cb8ff143382863abcd95975a3dede",
   "listSDFiles": "ef1834e1ad72972635d4e969f70d66a4e2cd9c63e40e7ce3216ea8981454fbce",
   "initializeMagneticDiagnostics": "ddf6ad8eb951726b5427942231c34548744caa3274234a08a81911b62bf2e71a",
   "sampleMagneticDiagnostics": "986fadd2822b1f00c68b3853db38d08e873f5493385029d7324550728c98ae3f",
@@ -69,8 +69,8 @@
   "publishHourlySnapshot": "2845ed24ee32299eef3b440c6ed47820cb2c8e28efd41b76824207bec3bcfc58",
   "configureAdditionalWifiAccessPoints": "5b658e56bf999194665024e245a24760d0a16aba67a4e506a8e3a5b9c2ea140f",
   "setup_wifi": "fcc2055a7af2268051edce21344f0df7875ba599e7b314884d9b2b0eeb033ffe",
-  "MQTTreconnect": "324cfeadeb1359e3ca47783d5248ff4e28ccf4210fb99486dce28c87906e078d",
-  "checkWiFiConnection": "a6163da5bbded7b34e64a54acfbca2ce6e4fdc63c2b1030a5690aae61226ef5c",
+  "MQTTreconnect": "777f69d0be3ffffd5877f43e759ce351a0aab573b530b57e2f96b9876ad2580b",
+  "checkWiFiConnection": "7777eeb0c4d96b74c82ca0846491fe4eac76ff2690184a895bef6de65753046e",
   "gateDevice": "e5d65fd41d2db6e87306389ab7ac5df51d3824a31393cc43208dce9b98c34810",
   "settingsToday": "93b8a81e97af2e11d5c0bfe41349233bb517fd3ded46830ed2eb89f376c3b1b8",
   "settingsText": "10113fd60d39a4c707a52ca7553a20686b0d13f23a62b0d920d19c7065b96990",
@@ -223,5 +223,7 @@
   "verifyMixedPatrolBank": "df10fbcb2a4ccfa12111cab888c10e2f828ece8ffebcf5d7a0e351bf8b8a07a0",
   "matchesGateClose": "e1bb94e94b7261981528cccb257adf597e8283b46763d83f3ee93c36936d4524",
   "gateSeasonTextEquals": "eba4e82861cb1665c6fdddfeca46f1ab2a50b7c0ca051951cdeb949f8595e097",
-  "reconcileGateDec4Season": "45b042936284d3120662e047b949bedf29dc7a56373399b43b56e4a4b6abc5bb"
+  "reconcileGateDec4Season": "45b042936284d3120662e047b949bedf29dc7a56373399b43b56e4a4b6abc5bb",
+  "setReportingPhase": "fe0e884ce7d17f33c74caf4643b13568eb58a4883a290932fd78310adb7a0109",
+  "publishGateReconnectSnapshot": "d6803d56f2d1f51eaeaab8ce5e238d83a8c3bfa6ae90d6d0c393f8a227096106"
 }

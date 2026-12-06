@@ -5,6 +5,8 @@ class FileManager(unittest.TestCase):
  def test_actual_routes_work_without_sd_and_default_to_active_season(self):
   header=r'''#pragma once
 #include <string>
+#include "traffic/GateMqttStatus.h"
+GateMqttStatus gateMqttStatus(){return {"RETRY_WAIT",2,9,8};}
 #include <vector>
 #include <map>
 #include <functional>
@@ -58,6 +60,7 @@ int main(){setupFileManagerRoutes();AsyncWebServerRequest req;
  assert(req.result.body.find("\"sdAvailable\":false")!=std::string::npos);
  assert(req.result.body.find("\"journalFreeRecords\":3249")!=std::string::npos);
  assert(req.result.body.find("\"dec4SeasonCorrection\":\"VERIFIED\"")!=std::string::npos);
+ assert(req.result.body.find("\"mqttState\":\"RETRY_WAIT\",\"mqttBrokerSlot\":2,\"mqttConnectAttempts\":9,\"mqttFailedAttempts\":8")!=std::string::npos);
  assert(totalDailyCars==19 && totalShowCars==21);
  server.routes.at("/listFiles")(&req);assert(req.result.status==503);
  sdAvailable=true;server.routes.at("/listFiles")(&req);
