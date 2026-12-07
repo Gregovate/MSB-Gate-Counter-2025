@@ -68,6 +68,8 @@ For more detailed information about specific components, see the following:
 
 ### Building and flashing from any park PC
 
+On the Show PC, laptop and Office PC, open this checkout at `C:\MSB-GitHub\MSB-Gate-Counter-2025`. All MSB repositories follow the same [Windows repository setup](https://github.com/Gregovate/MSB-Show-Controls#windows-repository-setup).
+
 The laptop, Show PC and Office PC share one private build folder. On the laptop, create `G:\Shared drives\Display Folders\Arduino Code\MSB-Counter-Private` with access limited to firmware maintainers. Copy these items into it once.
 
 | Inside the shared folder | Copy from the laptop |
