@@ -6,6 +6,29 @@ traffic::OperatingSettings settings;
 Preferences settingsPrefs;
 int resetArmedDate=0;
 String settingsHealth="DEFAULTS_NOT_YET_CONFIGURED";
+// Preserve the last event after health recovers; broker retention survives reconnects.
+String lastSettingsRejection;
+uint32_t settingsRejectionCount=0;
+void recordSettingsRejection(const char* reason,int field,int receivedDate,const DateTime& now) {
+    char diagnostic[480];
+    snprintf(diagnostic,sizeof(diagnostic),
+        "{\"reason\":\"%s\",\"field\":%d,\"receivedIssuedDate\":%d,"
+        "\"acceptedIssuedDate\":%d,\"recordingYear\":%d,\"rtcReady\":%s,"
+        "\"rtcLocal\":\"%04d-%02d-%02d %02d:%02d:%02d\",\"uptimeMs\":%lu,\"rejectionCount\":%lu}",
+        reason,field,receivedDate,settings.issuedDate,recordingYear(),rtcReady ? "true":"false",
+        now.year(),now.month(),now.day(),now.hour(),now.minute(),now.second(),
+        static_cast<unsigned long>(millis()),static_cast<unsigned long>(++settingsRejectionCount));
+    lastSettingsRejection=diagnostic;
+    Serial.print("Operating settings rejected: ");Serial.println(lastSettingsRejection);
+}
+// At midnight HA can lead the counter RTC by a few seconds. Keep one fully
+// parsed transaction in RAM until the clock catches up; duplicate MQTT packets
+// must not extend the deadline. Normal operation does no extra RTC or SD reads.
+traffic::OperatingSettings rolloverSettings;
+uint32_t rolloverStartedMs=0;
+uint32_t rolloverWaitMs=0;
+int expiredRolloverDate=0;
+String healthBeforeRejection;
 bool gateDevice() { return String(THIS_MQTT_CLIENT)=="espGateCounter"; }
 int settingsToday() {
     DateTime n=rtc.now();
@@ -43,6 +66,8 @@ void applyDetectorSettings() {
 
 void initializeOperatingSettings() {
     settingsHealth="DEFAULTS_NOT_YET_CONFIGURED";
+    rolloverSettings.issuedDate=0;
+    expiredRolloverDate=0;
     settings=traffic::OperatingSettings{};
     if (gateDevice()) { settings.resetOffset=10;settings.grace=25;settings.detectMs=100; }
     settings.issuedDate=recordingYear()*10000+101;
@@ -82,8 +107,106 @@ void publishOperatingSettings() {
     publishMQTT((base+"extensionMinutes").c_str(),String(effectiveExtension()),true);
     publishMQTT((base+"alarmTimeoutMs").c_str(),String(settings.alarmMs),true);
     publishMQTT((base+"carDetectMs").c_str(),String(settings.detectMs),true);
+    // Publish evidence before health so warning consumers can retrieve its details.
+    if (lastSettingsRejection.length())
+        publishMQTT((String(topic_base_path)+"/System/settingsLastRejection").c_str(),lastSettingsRejection,true);
     publishMQTT((String(topic_base_path)+"/System/settingsHealth").c_str(),settingsHealth,true);
     publishMQTT((String(topic_base_path)+"/System/summaryExport").c_str(),summaryExportStatus(),true);
+}
+
+namespace {
+void rejectSettings(const char* reason,int field,int issuedDate,const DateTime& now,const char* health) {
+    if (!settingsHealth.startsWith("REJECTED_")) healthBeforeRejection=settingsHealth;
+    recordSettingsRejection(reason,field,issuedDate,now);
+    settingsHealth=health;
+    publishOperatingSettings();
+}
+
+void applySettings(const traffic::OperatingSettings& proposed,const DateTime& now) {
+    const int today=now.year()*10000+now.month()*100+now.day();
+    const int minute=now.hour()*60+now.minute();
+    if (proposed.issuedDate>today || proposed.issuedDate<settings.issuedDate) {
+        rejectSettings(proposed.issuedDate>today ? "FUTURE_ISSUED_DATE":"STALE_ISSUED_DATE",
+                       6,proposed.issuedDate,now,"REJECTED_INVALID_SETTINGS");
+        return;
+    }
+    const int extension=traffic::extensionForDate(settings,today);
+    if (proposed.issuedDate==today && extension>proposed.extension && minute>=settings.end) {
+        rejectSettings("EXTENSION_REDUCTION",5,proposed.issuedDate,now,"REJECTED_EXTENSION_REDUCTION");
+        return;
+    }
+    if (proposed.extension>extension && minute>=traffic::officialEnd(settings,today)) {
+        rejectSettings("EXTENSION_AFTER_CUTOFF",5,proposed.issuedDate,now,"REJECTED_EXTENSION_AFTER_CUTOFF");
+        return;
+    }
+    if (settingsText(proposed)!=settingsText(settings)) {
+        // Verify both SD copies before acknowledging a change. Keep the old
+        // primary intact if writing the backup fails.
+        if (!writeSettingsCopy("/operating-settings.b",proposed) ||
+            !writeSettingsCopy("/operating-settings.a",proposed)) {
+            settingsHealth="SAVE_FAILED_KEEP_PREVIOUS";publishOperatingSettings();return;
+        }
+        detectCar();
+        settings=proposed;
+        bool nvsOk=settingsPrefs.putString("settings",settingsText(settings))==settingsText(settings).length();
+        settingsHealth=nvsOk ? "OK":"OK_SD_NVS_FAILED";
+        applyDetectorSettings();
+        armUpcomingReset();
+        flagDailyShowSummarySaved=false;
+    } else if (settingsHealth.startsWith("REJECTED_")) {
+        // HA retransmitted the active configuration. Preserve any storage fault.
+        settingsHealth=healthBeforeRejection;
+    }
+    publishOperatingSettings();
+}
+
+void receiveSettings(const char* message) {
+    traffic::OperatingSettings proposed;
+    traffic::OperatingParseDiagnostic diagnostic;
+    const DateTime now=rtc.now();
+    if (!traffic::parseOperatingSettings(message,proposed,recordingYear(),&diagnostic)) {
+        rolloverSettings.issuedDate=0;
+        rejectSettings(diagnostic.reason,diagnostic.field,diagnostic.issuedDate,now,"REJECTED_INVALID_SETTINGS");
+        return;
+    }
+    if (rtcReady && now.hour()==23 && now.minute()==59 && now.second()>=55 &&
+        proposed.issuedDate!=expiredRolloverDate && now.isValid() && !rtc.lostPower()) {
+        const int date=proposed.issuedDate;
+        const DateTime midnight(date/10000,date/100%100,date%100);
+        const uint32_t secondsAhead=midnight.unixtime()-now.unixtime();
+        if (secondsAhead>=1 && secondsAhead<=5 && date>=settings.issuedDate) {
+            if (!rolloverSettings.issuedDate) {
+                rolloverStartedMs=millis();
+                rolloverWaitMs=(secondsAhead+1)*1000UL;
+            }
+            rolloverSettings=proposed;
+            return;
+        }
+    }
+    // A newer command supersedes any queued transaction.
+    rolloverSettings.issuedDate=0;
+    applySettings(proposed,now);
+}
+
+void serviceRolloverSettings() {
+    if (!rolloverSettings.issuedDate ||
+        static_cast<uint32_t>(millis()-rolloverStartedMs)<rolloverWaitMs) return;
+    const auto proposed=rolloverSettings;
+    rolloverSettings.issuedDate=0;
+    const DateTime now=rtc.now();
+    if (!rtcReady || !now.isValid() || rtc.lostPower() || proposed.issuedDate/10000!=recordingYear()) {
+        rejectSettings("ROLLOVER_CLOCK_INVALID",6,proposed.issuedDate,now,"REJECTED_INVALID_SETTINGS");
+        return;
+    }
+    const int today=now.year()*10000+now.month()*100+now.day();
+    if (proposed.issuedDate!=today) {
+        expiredRolloverDate=proposed.issuedDate;
+        rejectSettings(proposed.issuedDate>today ? "FUTURE_ISSUED_DATE":"ROLLOVER_DATE_MISSED",
+                       6,proposed.issuedDate,now,"REJECTED_INVALID_SETTINGS");
+        return;
+    }
+    applySettings(proposed,now);
+}
 }
 
 bool handleOperatingCommand(const char* topic,const char* message) {
@@ -116,38 +239,8 @@ bool handleOperatingCommand(const char* topic,const char* message) {
         saveDailyTotal();saveShowTotal();KeepMqttAlive();return true;
     }
     if (String(topic)!=String(topic_base_path)+"/Config/operatingSettings") return false;
-    traffic::OperatingSettings proposed;
-    if (!traffic::parseOperatingSettings(message,proposed,recordingYear()) ||
-        proposed.issuedDate>settingsToday() || proposed.issuedDate<settings.issuedDate) {
-        settingsHealth="REJECTED_INVALID_SETTINGS";publishOperatingSettings();return true;
-    }
-    // Once late admission begins, an extension cannot be accidentally shortened
-    // by replaying an older retained snapshot; next date expires it naturally.
-    if (proposed.issuedDate==settingsToday() && effectiveExtension()>proposed.extension &&
-        rtc.now().hour()*60+rtc.now().minute()>=settings.end) {
-        settingsHealth="REJECTED_EXTENSION_REDUCTION";publishOperatingSettings();return true;
-    }
-    if (proposed.extension>effectiveExtension() && rtc.now().hour()*60+rtc.now().minute()>=effectiveShowEnd()) {
-        settingsHealth="REJECTED_EXTENSION_AFTER_CUTOFF";publishOperatingSettings();return true;
-    }
-    if (settingsText(proposed)!=settingsText(settings)) {
-        // A verified SD copy must exist before acknowledging changed settings.
-        // Write backup first; leave the previous primary intact on failure.
-        if (!writeSettingsCopy("/operating-settings.b",proposed)) {
-            settingsHealth="SAVE_FAILED_KEEP_PREVIOUS";publishOperatingSettings();return true;
-        }
-        if (!writeSettingsCopy("/operating-settings.a",proposed)) {
-            settingsHealth="SAVE_FAILED_KEEP_PREVIOUS";publishOperatingSettings();return true;
-        }
-        detectCar();
-        settings=proposed;
-        bool nvsOk=settingsPrefs.putString("settings",settingsText(settings))==settingsText(settings).length();
-        settingsHealth=nvsOk ? "OK":"OK_SD_NVS_FAILED";
-        applyDetectorSettings();
-        armUpcomingReset();
-        flagDailyShowSummarySaved=false;
-    }
-    publishOperatingSettings();return true;
+    receiveSettings(message);
+    return true;
 }
 
 void serviceEventReset() {
@@ -160,6 +253,7 @@ void serviceEventReset() {
 }
 
 void serviceShowSchedule() {
+    serviceRolloverSettings();
     if (settings.endDate/10000!=recordingYear()) initializeOperatingSettings();
     if (!countsReady() || !recordingShowSeasonActive()) return;
     DateTime now=rtc.now();int minute=now.hour()*60+now.minute();

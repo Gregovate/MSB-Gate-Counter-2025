@@ -1,10 +1,9 @@
 {
   "tests/count_stubs/traffic/Firmware.h": "626a4026b811e071633a28698e3d1c81d57b16f4118c0188822d40525a964173",
-  "include/traffic/OperatingPolicy.h": "0633a727818e14f6e4f722447c92a963ce3d88a57cd80faa8ba7e47acedecdc9",
-  "src/services/OperatingSettings.cpp": "ffcb6434d480036fcb3a082804170b99a30b1243054ab1e28f597a5b320124cb",
-  "tests/operating_release_test.cpp": "20626f83705aac1a060eab1a27e3d9dab241c982fe3c51e06b9f5bead4979374",
+  "src/services/OperatingSettings.cpp": "923b1f96132270672581a1cc873d3cfce28a2c6198ae0cf76d7dad0e55f4e0a2",
+  "tests/operating_release_test.cpp": "4182d05ec8fe1b7aa9ce0f3cc0973c8a4071bddc9c264fc5a3f125baa08386c9",
   "docs/DHT_Compatibility_20261123.md": "41b87c59bedf2239182d2108ff061bba2532d28af3f8b0d40fd2e58dc90af9ae",
-  "tests/test_file_manager.py": "d9da3f5e4e0c8ac304c8f38cd592e243b1fd3cbce7985ebe44efe3a7ab13cd8a",
+  "tests/test_file_manager.py": "bce48b65aad49b08857180235ae550f587eeada4bea6cfe3524db9c592f1562b",
   "tests/test_count_recovery.py": "4c58cb9ab0d6ed3f24871756c9f475d65fa7fbc1407a659475090dcee67b8d15",
   "tests/magnetic_detector_20261203.json": "2c01652d87f801639726a6a4419a3f984cd00e329a9522c69cfdac379380ca68",
   "include/traffic/BeamCapture.h": "7474cfd69153d1101bd6855549572b2fe8df3b000aec180f9f470e7d74d0864e",
