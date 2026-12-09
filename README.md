@@ -64,6 +64,16 @@ For more detailed information about specific components, see the following:
 
 ---
 
+## Operator toolbox
+
+**Collect both passage logs for a count audit.** Run this command on any park PC. The same [PowerShell collector](tools/Collect-CounterPassageLogs.ps1) ships with both counter repos. Close the counter File Manager tabs while it reads their active season directories.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File "C:\MSB-GitHub\MSB-Car-Counter-2024\tools\Collect-CounterPassageLogs.ps1"
+```
+
+Upload the ZIP at the printed path under `%LOCALAPPDATA%\MSB-Recovery`. A complete ZIP contains the original season files `EnterLog.csv` and `ExitLog.csv`. If a counter fails twice, the collector labels a single-log archive `-PARTIAL.zip` and reports the error.
+
 ## Setup Instructions
 
 ### Building and flashing from any park PC
