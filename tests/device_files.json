@@ -1,5 +1,5 @@
 {
-  "tests/count_stubs/traffic/Firmware.h": "22ee6e896abc71a9b7c9d1ab5281588545234ba0735472c3af03a681a452d822",
+  "tests/count_stubs/traffic/Firmware.h": "be1f16b90b8b3d94de1654292570f96b0d2d8c8a58950a5f0193b6f010d09d67",
   "src/services/OperatingSettings.cpp": "9454334f0fd212716bf1bcec7dbe0e87b7a1b3e06b521d3c8f2438d7fb8de7c4",
   "tests/operating_release_test.cpp": "4182d05ec8fe1b7aa9ce0f3cc0973c8a4071bddc9c264fc5a3f125baa08386c9",
   "docs/DHT_Compatibility_20261123.md": "41b87c59bedf2239182d2108ff061bba2532d28af3f8b0d40fd2e58dc90af9ae",
