@@ -124,7 +124,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
     if (handleOperatingCommand(topic,message)) return;
     String command(topic);
     if(command==String(topic_base_path)+"/Config/resetDaysRunning") {
-        if(acceptDaysRunning(message))flagDailyShowSummarySaved=false;
+        if(acceptDaysRunning(message)) invalidateShowSummaryForDate(officialCountDate());
         return;
     }
     if (command==MQTT_SUB_CC_SHOW_START_DATE || command==String(topic_base_path)+"/Config/showStartDate") {
@@ -133,7 +133,7 @@ void callback(char* topic, byte* payload, unsigned int length) {
     if(command=="msb/traffic/CarCounter/Calendar/daysRunningAnchor") {
         unsigned long season=0,anchor=0;char extra=0;
         if(sscanf(message,"%lu,%lu%c",&season,&anchor,&extra)==2 &&
-           applyDaysAnchor(season,anchor))flagDailyShowSummarySaved=false;
+           applyDaysAnchor(season,anchor)) invalidateShowSummaryForDate(officialCountDate());
         return;
     }
     if (topicIs(topic,MQTT_SUB_CC_ENTER_TOTAL)) {

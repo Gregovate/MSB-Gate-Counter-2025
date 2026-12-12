@@ -327,7 +327,7 @@ void saveDaysRunning() {
 }
 
 void saveDailyShowSummary() {
-    flagDailyShowSummarySaved=writeOfficialSummaries();
+    writeOfficialSummaries();
 }
 
 void getSavedValuesOnReboot() {
