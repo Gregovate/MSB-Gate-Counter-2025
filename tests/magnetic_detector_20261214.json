@@ -1,0 +1,7 @@
+{
+  "detectCar": "54ccd0c50fb99b403951920d5d3330fa46634b3f4eb77337768259e5270eb9b1",
+  "processBeamSample": "f31135acceeee5e5ea9e4c01a92152c22bfba1ee849843259045c95448437a20",
+  "countTheCar": "ce7242f49a2bc624771c5e9d90c5be7f5621c35ba4e61d3c83b92830ef342126",
+  "resetBeamDetectorAfterLoss": "916adc9ecf25c37a0502209480c1e07c8d190646d33da26fd8ad967abf098da7",
+  "observeGateAlarm": "102ee8dc3526767f447fb195653a4a9c4ccd6f17799a77e3ff5745ce076bc7bc"
+}

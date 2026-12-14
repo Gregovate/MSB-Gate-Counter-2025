@@ -9,6 +9,10 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 2026.12.14.1 — Use Car's passage policy, debounce and GPIO capture. Time each
+ *                vehicle from A and count on its own qualified B release. Preserve
+ *                an approaching vehicle's A timer while the lead car occupies B.
+ *                Report raw beam changes and paired snapshots on MQTT.
  * 2026.12.12.2 — Automatically clear a missed close after the log, hourly counts,
  *                reports and checkpoints match flash. Keep write failures on hold.
  * 2026.12.12.1 — Preserve the previous day's verified summaries when new settings arrive
@@ -148,14 +152,17 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "2026.12.12.2";
+const char FWVersion[] = "2026.12.14.1";
 
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
 #include "traffic/GateDec4Season.h"
 void setup() {
     Serial.begin(115200);
-    pinMode(beamAPin, INPUT_PULLDOWN);pinMode(beamBPin, INPUT_PULLDOWN);
+    // Use the installed Gate input mode before enabling interrupts. Do not
+    // reconfigure the pins once the capture service owns them.
+    pinMode(beamAPin, INPUT);
+    pinMode(beamBPin, INPUT);
     initializeBeamCapture(beamAPin,beamBPin);
     initializeTrafficJournal();
     initializeProductionSession();
@@ -230,36 +237,9 @@ void setup() {
     publishMQTT(MQTT_PUB_ALARM, "CLEAR", true);
     gateStuckAlarmActive = false;
 
-    // (Optional / existing) publish initial beam states as retained
-    publishMQTT(MQTT_PUB_BEAM_A_STATE, String(beamAState), true);
-    publishMQTT(MQTT_PUB_BEAM_B_STATE, String(beamBState), true);
-
-    // Existing verified detector polarity: raw HIGH = broken, LOW = clear.
-    pinMode(beamAPin, INPUT);      // Beam A
-    pinMode(beamBPin, INPUT);     // Beam B
-
+    // The MQTT session publishes a fresh GPIO pair on each connection.
     initializeMagneticDiagnostics();
-
-    delay(5); // tiny settle time
-
-    // Read raw beam levels
-    int rawA = digitalRead(beamAPin);
-    int rawB = digitalRead(beamBPin);
-
-    // Map to logical: 1=blocked, 0=clear.
-    beamAState  = (rawA == HIGH) ? 1 : 0;
-    beamBState = (rawB == HIGH) ? 1 : 0;
-
-    // Force MQTT to correct states on every reboot (RETAINED!)
-    publishMQTT(MQTT_PUB_BEAM_B_STATE, String(beamBState), true);
-    publishMQTT(MQTT_PUB_BEAM_A_STATE, String(beamAState), true);
-    
-    // GAL 25-11-27: Make sure default timing config is visible on MQTT
     publishTimingConfig();
-
-    // Sync last-states so loop doesn't immediately republish
-    lastBeamAState  = beamAState;
-    lastBeamBState = beamBState;
 
     // Initialize DHT sensor
     dht.begin();
@@ -314,6 +294,9 @@ void setup() {
 
     //on reboot, get totals saved on SD Card
     initializeOperatingSettings();
+    // The first drain uses the restored delay, including edges captured
+    // during setup. This seeds the accounting reader without starting a task.
+    startPresentationReader(carDetectMS);
     getSavedValuesOnReboot();  // Update/reset counts based on reboot day
     reconcileGateDec4Season();
     daysRunning = recordingDaysRunning();

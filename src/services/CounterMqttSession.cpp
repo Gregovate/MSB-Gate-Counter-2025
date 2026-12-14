@@ -1,5 +1,6 @@
 #include "traffic/Firmware.h"
 #include "traffic/CounterMqttSession.h"
+#include "traffic/LivePassage.h"
 
 void displayMqttStatus(bool connected) {
     display.setTextSize(1);
@@ -14,7 +15,7 @@ bool prepareCounterMqttSession() {
 }
 
 void subscribeDeviceTopics() {
-    lastBeamAState=lastBeamBState=-1; // Republish physical levels after reconnect.
+    publishCurrentBeamLevels(true);
     // Subscribe to necessary topics (NEW TREE)
     mqtt_client.subscribe(MQTT_SUB_CC_SHOW_TOTAL);
     mqtt_client.subscribe(MQTT_SUB_GATE_RESET_DAILY);

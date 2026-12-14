@@ -15,25 +15,17 @@ unsigned long lastKeepAliveMillis = 0;
 char topic[60];
 char topicBase[60];
 const unsigned long debounceDelay = 50; // ms; adjust 30–80 if needed
-bool stableRawA = HIGH; // stable debounced raw for Beam A
-bool stableRawB = HIGH; // stable debounced raw for Beam B
-unsigned long lastRawAChangeMs = 0;
-unsigned long lastRawBChangeMs = 0;
-GateDetectState gateDetectState = WAITING_FOR_CAR;
-unsigned long beamATripTime_ms = 0; // when Beam A first broke
-unsigned long bothBeamsBroken_ms = 0; // when both beams confirmed broken
 unsigned long lastCarDetected_ms = 0; // when last car was detected
 unsigned long firstBeamHealth_ms = 0; // for Beam A
 unsigned long secondBeamHealth_ms = 0; // for Beam B
 unsigned long timeBetweenCars_ms = 0; // time between cars for ExitLog.csv
-bool carPresentFlag = false;
 bool gateStuckAlarmActive = false;
 unsigned long abFollow_ms = 0; // A to B follow time
 unsigned long timeToPassMS = 0; // Time from start of detection to confirmation
 bool abTimeoutLogged = false;
-const unsigned long minActivationDuration = 150; // ignore tiny blips
+const unsigned long minActivationDuration = 100; // Match the Car A timer floor, even for the short approach gap.
 const unsigned long maxABFollow_ms = 900;
-unsigned long carDetectMS = 1000; // Minimum wait duration for a vehicle to be confirmed
+unsigned long carDetectMS = 1000; // Configured delay measured from A, captured per vehicle
 unsigned long gateCounterTimeout = 60000; // default time for car counter alarm in millis
 AsyncWebServer server(80); // Define Webserver
 String currentDirectory = "/"; // Current working directory
@@ -78,10 +70,6 @@ int totalShowCars; // total cars counted for durning show hours open (5:00 pm to
 int inParkCars; // cars in park Enter Cars - Exit Cars
 int carCounterCars; // Counts from Car Counter
 int lastcarCounterCars; // Used to publish in park cars when car counter increases
-int beamAState = 0;
-int lastBeamAState = -1;
-int beamBState = 0;
-int lastBeamBState = -1;
 unsigned long triggerTime; // Stores the time when sensor 1 is triggered
 unsigned long beamSensorAlarm; // Monitor time Beam Sensor is blocked
 const unsigned long wifi_connectioncheckMillis = 5000; // check for connection every 5 sec

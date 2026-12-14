@@ -1,5 +1,8 @@
 #include "traffic/Firmware.h"
 #include "traffic/MagneticDiagnostics.h"
+#include "traffic/LivePassage.h"
+#include "traffic/PassagePolicy.h"
+#include <esp_system.h>
 
 // Extracted from the production baseline; behavior fixes are separate changes.
 void logSensorStates() {
@@ -125,227 +128,149 @@ void countTheCar() {
     }
 }
 
-namespace {uint32_t bothClearAt=0,clearBeforePassage=0;bool wasBothClear=false;}
-namespace {
-struct ExitTiming {
-    uint32_t previousSample = 0, overlap = 0, firstB = 0;
-    bool previousBoth = false, sawB = false;
+// Gate has one foreground detector. The shared ring calls these hooks only
+// for devices with a separate presentation task.
+bool livePassagesEnabled() { return false; }
+bool livePassageStartFailed() { return false; }
+void resetLivePassageAfterLoss() {}
+void resetAccountingPassageAfterLoss() {}
 
-    void observe(uint32_t currentMillis, bool rawA, bool rawB) {
-        // Integrate intervals between captured beam edges for the accepted passage.
-        if (gateDetectState == WAITING_FOR_CAR) {
-            overlap = 0;
-            sawB = false;
-        } else if (previousBoth) {
-            overlap += currentMillis - previousSample;
-        }
-        if (gateDetectState == BEAM_A_HIGH && rawB && !sawB) {
-            firstB = currentMillis - beamATripTime_ms;
-            sawB = true;
-        }
-        previousSample = currentMillis;
-        previousBoth = rawA && rawB;
+// Keep the publisher identical to Car's LivePassage.cpp. The peer check
+// compares the function including its skip, retry and reconnect behavior.
+void publishCurrentBeamLevels(bool force) {
+    // Single foreground owner. Send one captured sample per service call so
+    // an MQTT backlog cannot take over the loop. The accounting and lamp
+    // cursors never depend on this cursor or on a successful socket write.
+    static bool inSession=false;
+    static RawBeamSample sample{};
+    static uint32_t last=0, sequence=0, skipped=0, readbacks=0;
+    static unsigned pending=0;
+    if (!mqttOnline()) { inSession=false; return; }
+    // A reconnect runs detectCar() before subscribeDeviceTopics(). Only the
+    // latter can start a session. Never publish old offline levels as current.
+    if (!force && !inSession) return;
+    if (force || !pending) {
+        if (!nextRawBeamSample(sample,force)) return;
+        const bool resync=force || sample.skippedSlots!=0;
+        const unsigned changes=resync ? 3U : (last ^ sample.levels);
+        if (!changes) return; // Duplicate interrupt, or an unchanged idle read.
+        inSession=true;
+        skipped+=sample.skippedSlots;
+        if (strcmp(sample.source,"readback")==0) ++readbacks;
+        ++sequence;
+        pending=changes | 4U;
     }
 
-    void publish(unsigned long total) const {
-        char timing[64];
-        snprintf(timing, sizeof(timing), "%lu,%lu,%lu", (unsigned long)firstB,
-                 (unsigned long)overlap, total);
-        publishMQTT("msb/traffic/GateCounter/Sensors/lastExitTiming", timing, true);
+    // Retain the existing numeric payloads. If any write fails, finish this
+    // sample before consuming another. Reconnect supersedes it with a sync.
+    if (pending&1U) {
+        if (!mqtt_client.publish(MQTT_PUB_BEAM_A_STATE,(sample.levels&1U)?"1":"0",true)) return;
+        pending&=~1U;
     }
-} exitTiming;
-}
-
-void processBeamSample(uint32_t currentMillis,bool rawA,bool rawB) {
-    exitTiming.observe(currentMillis, rawA, rawB);
-    setCountEventMillis(currentMillis);
-    if(!rawA && !rawB && !wasBothClear)bothClearAt=currentMillis;
-    wasBothClear=!rawA && !rawB;
-    sampleMagneticDiagnostics(rawA,rawB);
-    stableRawA=rawA;stableRawB=rawB;
-    // Map to internal + MQTT semantics (unchanged from 25.11.21.1):
-    // 1 = broken, 0 = clear
-    beamAState = (stableRawA == HIGH) ? 1 : 0;
-    beamBState = (stableRawB == HIGH) ? 1 : 0;
-
-    // Replay every captured edge through the detector below. A live beam tile
-    // may only show a debounced change that still agrees with the pin.
-    if (beamBState != lastBeamBState && digitalRead(beamBPin)==beamBState && mqttOnline() &&
-        mqtt_client.publish(MQTT_PUB_BEAM_B_STATE, beamBState ? "1" : "0", true)) {
-        lastBeamBState = beamBState; // Retry a failed clear on the next sample.
+    if (pending&2U) {
+        if (!mqtt_client.publish(MQTT_PUB_BEAM_B_STATE,(sample.levels&2U)?"1":"0",true)) return;
+        pending&=~2U;
     }
-    if (beamAState != lastBeamAState && digitalRead(beamAPin)==beamAState && mqttOnline() &&
-        mqtt_client.publish(MQTT_PUB_BEAM_A_STATE, beamAState ? "1" : "0", true)) {
-        lastBeamAState = beamAState; // Retry a failed clear on the next sample.
-    }
-
-    bool aBroken = (beamAState == 1);
-    bool bBroken = (beamBState == 1);
-
-    switch (gateDetectState) {
-
-        case WAITING_FOR_CAR: {
-            unsigned long now = currentMillis;
-
-            // -----------------------------------------
-            // Idle Beam Health Check (no car in progress)
-            // -----------------------------------------
-
-            // Beam A health
-            if (aBroken) {
-                if (firstBeamHealth_ms == 0) {
-                    firstBeamHealth_ms = now;  // start timing
-                } else if ((now - firstBeamHealth_ms) >= gateCounterTimeout && !gateStuckAlarmActive) {
-                    publishMQTT(MQTT_COUNTER_LOG, "Beam A stuck HIGH (idle)");
-                    publishMQTT(MQTT_PUB_ALARM, "ALARM_GATE_STUCK", true);
-                    gateStuckAlarmActive = true;
-                }
-            } else {
-                firstBeamHealth_ms = 0;
-            }
-
-            // Beam B health
-            if (bBroken) {
-                if (secondBeamHealth_ms == 0) {
-                    secondBeamHealth_ms = now;  // start timing
-                } else if ((now - secondBeamHealth_ms) >= gateCounterTimeout && !gateStuckAlarmActive) {
-                    publishMQTT(MQTT_COUNTER_LOG, "Beam B stuck HIGH (idle)");
-                    publishMQTT(MQTT_PUB_ALARM, "ALARM_GATE_STUCK", true);
-                    gateStuckAlarmActive = true;
-                }
-            } else {
-                secondBeamHealth_ms = 0;
-            }
-
-            // Clear stuck alarm when both beams recover in idle
-            if (!aBroken && !bBroken && gateStuckAlarmActive) {
-                publishMQTT(MQTT_PUB_ALARM, "CLEAR", true);
-                gateStuckAlarmActive = false;
-            }
-
-            // -----------------------------------------
-            // Normal entry into car detection
-            // -----------------------------------------
-            // Start on Beam A broken while B is still clear
-            if (aBroken && !bBroken) {
-                clearBeforePassage=currentMillis-bothClearAt;
-                beamATripTime_ms = currentMillis;
-                gateDetectState  = BEAM_A_HIGH;
-
-                // NEW: reset one-shot timeout log at event start (per-event determinism)
-                abTimeoutLogged = false;
-
-                publishMQTT(MQTT_COUNTER_LOG, "Beam A broken (event start).");
-            }
-
-            break;
-        }
-
-        case BEAM_A_HIGH:
-            // Beam B follows → validate minimum activation
-            if (bBroken) {
-
-                // A→B FOLLOW TIMING (correct location)
-                abFollow_ms = currentMillis - beamATripTime_ms;
-                publishMQTT(MQTT_PUB_BEAM_AB_MS, String(abFollow_ms));
-
-                // Validate minimum activation
-                unsigned long timeBeamsHigh = currentMillis - beamATripTime_ms;
-
-                if (timeBeamsHigh >= minActivationDuration) {
-                    bothBeamsBroken_ms = currentMillis;
-                    carPresentFlag = true;
-                    gateDetectState = BOTH_BEAMS_HIGH;
-
-                    // Leaving BEAM_A_HIGH via success path → reset log flag
-                    abTimeoutLogged = false;
-
-                    publishMQTT(MQTT_COUNTER_LOG, "State changed: Both beams High.");
-                }
-            }
-            // If A clears before B breaks → reset
-            else if (!aBroken) {
-                gateDetectState = WAITING_FOR_CAR;
-
-                // Leaving BEAM_A_HIGH via reset path → reset log flag
-                abTimeoutLogged = false;
-
-                publishMQTT(MQTT_COUNTER_LOG, "Beam A cleared before Beam B. Reset.");
-            }
-
-            // If B never follows within maxABFollow_ms → DIAGNOSTIC ONLY (do NOT reset)
-            if (!bBroken && (currentMillis - beamATripTime_ms > maxABFollow_ms)) {
-                if (!abTimeoutLogged) {
-                    publishMQTT(
-                        MQTT_COUNTER_LOG,
-                        "Beam A->B follow exceeded maxABFollow_ms (NO RESET). Continuing to wait for Beam B."
-                    );
-                    abTimeoutLogged = true;
-                }
-            }
-
-            break;
-
-        case BOTH_BEAMS_HIGH:
-            // Stuck-vehicle alarm
-            if ((currentMillis - beamATripTime_ms) >= gateCounterTimeout) {
-                if (!gateStuckAlarmActive) {
-                    publishMQTT(MQTT_PUB_ALARM, "ALARM_GATE_STUCK", true);
-                    publishMQTT(MQTT_COUNTER_LOG, "Sensor blocked", false);
-                    gateStuckAlarmActive = true;
-                }
-            }
-
-            // When Beam B clears, validate duration and move to count
-            if (!bBroken && carPresentFlag) {
-                unsigned long brokenDuration = currentMillis - bothBeamsBroken_ms;
-
-                if (brokenDuration >= carDetectMS) {
-                    timeToPassMS = currentMillis - beamATripTime_ms;
-                    timeBetweenCars_ms = lastCarDetected_ms ? currentMillis-lastCarDetected_ms : 0;
-                    lastCarDetected_ms = currentMillis;
-                    setTrafficVehicleEvent(currentMillis,timeToPassMS,abFollow_ms,brokenDuration,timeBetweenCars_ms,clearBeforePassage);
-                    markMagneticBeamVehicle();countTheCar();
-                    carPresentFlag=false;
-                    gateDetectState = aBroken ? CAR_DETECTED : WAITING_FOR_CAR;
-                    publishMQTT(MQTT_PUB_TTP,String(timeToPassMS),true);
-                    publishMQTT(MQTT_PUB_BETWEENCARS_MS,String(timeBetweenCars_ms),true);
-                    exitTiming.publish(timeToPassMS);
-                    publishMQTT(MQTT_COUNTER_LOG, "Changed state to Car Detected", false);
-                } else {
-                    carPresentFlag = false;
-                    gateDetectState = WAITING_FOR_CAR;
-                    publishMQTT(MQTT_COUNTER_LOG, "No car detected (duration too short).");
-                }
-
-                publishMQTT(MQTT_PUB_BEAM_B_BROKEN_MS, String(brokenDuration));
-                publishMQTT(MQTT_COUNTER_LOG, "Beam B clear. Broken duration: " + String(brokenDuration) + " ms");
-                // Clear stuck alarm when event ends
-                if (gateStuckAlarmActive) {
-                    publishMQTT(MQTT_PUB_ALARM, "CLEAR", true);
-                    gateStuckAlarmActive = false;
-                }
-            }
-            break;
-
-        case CAR_DETECTED:
-            // A residual blocked beam belongs to the completed vehicle. There
-            // is no cooldown; the next passage arms as soon as BOTH are clear.
-            if (!aBroken && !bBroken) gateDetectState = WAITING_FOR_CAR;
-            break;
-    }
+    // One retained companion record describes the sampled pair. Sequence is
+    // per boot. QoS 0 can still lose messages after a successful socket write.
+    static const uint32_t bootId=esp_random();
+    char payload[192];
+    const int used=snprintf(payload,sizeof(payload),
+        "{\"bootId\":%lu,\"seq\":%lu,\"uptimeUs\":%llu,\"a\":%u,\"b\":%u,"
+        "\"source\":\"%s\",\"skippedSlots\":%lu,\"readbacks\":%lu}",
+        static_cast<unsigned long>(bootId),static_cast<unsigned long>(sequence),
+        static_cast<unsigned long long>(sample.us),unsigned(sample.levels&1U),
+        unsigned((sample.levels>>1)&1U),sample.source,static_cast<unsigned long>(skipped),
+        static_cast<unsigned long>(readbacks));
+    if (used<=0 || static_cast<size_t>(used)>=sizeof(payload) ||
+        !mqtt_client.publish(topic_base_path "/Sensors/beamRaw",payload,true)) return;
+    last=sample.levels;
+    pending=0;
 }
 
 namespace {
-void replayGateSample(uint32_t at, bool a, bool b) {
-    // In the installed loop a continuously blocked B is sampled at the
-    // A-activation deadline. Preserve that transition in sparse IRQ replay.
-    if (gateDetectState == BEAM_A_HIGH && stableRawB) {
-        const uint32_t deadline = uint32_t(beamATripTime_ms) + minActivationDuration;
-        if (int32_t(at - deadline) > 0) processBeamSample(deadline, stableRawA, true);
+traffic::PassagePolicy passage;
+uint32_t bothClearAt=0,clearBeforePassage=0;
+bool wasBothClear=false;
+
+// Stuck alarms follow continuous beam occupancy, including a beam already
+// blocked at boot. No alarm or magnetic reading can qualify or cancel a car.
+void observeGateAlarm(uint32_t at,bool a,bool b) {
+    if(!a) firstBeamHealth_ms=0;
+    else if(!firstBeamHealth_ms) firstBeamHealth_ms=at;
+    if(!b) secondBeamHealth_ms=0;
+    else if(!secondBeamHealth_ms) secondBeamHealth_ms=at;
+
+    const bool overdue=(a && uint32_t(at-firstBeamHealth_ms)>=gateCounterTimeout) ||
+                       (b && uint32_t(at-secondBeamHealth_ms)>=gateCounterTimeout) ||
+                       (passage.active && passage.qualified && at-passage.start>=gateCounterTimeout);
+    if(overdue && !gateStuckAlarmActive) {
+        gateStuckAlarmActive=true;
+        publishMQTT(MQTT_PUB_ALARM,"ALARM_GATE_STUCK",true);
+        publishMQTT(MQTT_COUNTER_LOG,"Sensor blocked",false);
+    } else if(gateStuckAlarmActive && !overdue) {
+        // The overdue beam can clear while the next car is already at A.
+        gateStuckAlarmActive=false;
+        publishMQTT(MQTT_PUB_ALARM,"CLEAR",true);
     }
-    processBeamSample(at,a,b);
 }
+
+void processBeamSample(uint32_t at,bool a,bool b) {
+    sampleMagneticDiagnostics(a,b);
+    if(!a && !b && !wasBothClear) bothClearAt=at;
+    wasBothClear=!a && !b;
+
+    // The shared policy is the sole authority for a passage. In particular,
+    // the next A can start before this exit finishes. Do not add a Gate delay.
+    const bool hadB=passage.active && passage.sawB;
+    passage.update(a,b,at,minActivationDuration,capturedWaitSetting(false));
+    observeGateAlarm(at,a,b);
+    if(passage.started) {
+        abTimeoutLogged=false;
+        clearBeforePassage=passage.fromQueuedA ? 0 : at-bothClearAt;
+    }
+    if(passage.active && !passage.sawB && a && !abTimeoutLogged &&
+       at-passage.start>maxABFollow_ms) {
+        abTimeoutLogged=true;
+        publishMQTT(MQTT_COUNTER_LOG,"Beam A->B follow exceeded maxABFollow_ms (NO RESET). Continuing to wait for Beam B.");
+    }
+    if(passage.active && passage.sawB && (!hadB || passage.started) &&
+       !strcmp(passage.reason,"PENDING"))
+        publishMQTT(MQTT_PUB_BEAM_AB_MS,String(passage.followMs));
+
+    if(!passage.finished) return;
+    if(!passage.accepted) return;
+
+    // Date and space the exit at its own debounced B release, even when
+    // foreground storage work delayed delivery of several complete vehicles.
+    setCountEventMillis(at);
+    timeToPassMS=at-passage.start;
+    abFollow_ms=passage.followMs;
+    timeBetweenCars_ms=lastCarDetected_ms ? uint32_t(at-lastCarDetected_ms) : 0;
+    lastCarDetected_ms=at;
+    setTrafficVehicleEvent(at,timeToPassMS,abFollow_ms,passage.bMs,timeBetweenCars_ms,clearBeforePassage);
+    markMagneticBeamVehicle();
+    countTheCar();
+    publishMQTT(MQTT_PUB_BEAM_B_BROKEN_MS,String(passage.bMs));
+    publishMQTT(MQTT_PUB_TTP,String(timeToPassMS),true);
+    publishMQTT(MQTT_PUB_BETWEENCARS_MS,String(timeBetweenCars_ms),true);
+    char timing[64];
+    snprintf(timing,sizeof(timing),"%lu,%lu,%lu",abFollow_ms,
+             static_cast<unsigned long>(passage.overlapMs),timeToPassMS);
+    publishMQTT("msb/traffic/GateCounter/Sensors/lastExitTiming",timing,true);
+    publishMQTT(MQTT_COUNTER_LOG,"Changed state to Car Detected",false);
 }
-void detectCar(){serviceBeamCapture(debounceDelay,replayGateSample);}
-void resetBeamDetectorAfterLoss(){gateDetectState=CAR_DETECTED;carPresentFlag=false;}
+} // namespace
+
+void detectCar() {
+    serviceBeamCapture(debounceDelay,processBeamSample);
+    publishCurrentBeamLevels(false);
+}
+
+void resetBeamDetectorAfterLoss() {
+    // Never bridge missing evidence with an earlier approach or a queued A.
+    passage=traffic::PassagePolicy{};
+    wasBothClear=false;
+    firstBeamHealth_ms=secondBeamHealth_ms=0;
+    abTimeoutLogged=false;
+}

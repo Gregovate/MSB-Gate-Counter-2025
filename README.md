@@ -1,5 +1,7 @@
 # Gate Counter Project
 
+**Gate 2026.12.14.1** uses the [same vehicle detector as Car](docs/Shared_Counter_Firmware.md#shared-vehicle-detector). A starts the timer. Each qualified B release counts one exit, even when the following car is already at A. Gate keeps its separate delay for faster traffic. The delay now runs from A. Gate reads both pins directly between interrupts and reports captured changes on the original MQTT topics plus `Sensors/beamRaw`.
+
 Firmware **2026.12.12.2** automatically clears an unconfirmed close when the saved files match flash. The counter frees verified journal space overnight and keeps a restart checkpoint. See [automatic cleanup and daily backups](docs/NightlyJournal.md) and the [rollover checks](docs/OPERATING_CONTRACT.md#verify-the-day-that-closed-202612121).
 
 Use `YYYY.MM.DD.revision` for `FWVersion` in [src/main.cpp](src/main.cpp). Start at 1 on each local release date and increment for each distinct build released that day. Reflashing the same binary keeps its version. Describe changes in the changelog at the top of that file.
@@ -19,7 +21,7 @@ Daytime passages advance live daily and hourly MQTT counts and exercise detector
 ## Overview
 The Gate Counter project is designed to monitor vehicle traffic exiting a park using sensors and microcontroller technology. It uses an ESP32 microcontroller to:
 
-- Detect vehicles using a magnetic sensor and beam sensor.
+- Count vehicles using two infrared beams.
 - Log and publish vehicle counts via MQTT.
 - Save data to an SD card for persistence and analysis.
 - Provide real-time statistics via an OLED display.
@@ -30,9 +32,8 @@ This system is an essential tool for traffic control and capacity management in 
 ## Features
 
 ### Sensors and Detection
-- **Magnetic Sensor**: Detects metallic objects.
-- **Beam Sensor**: Confirms vehicle presence.
-- **Car Detection Logic**: Uses a state machine for accurate detection.
+- **Beams A and B** use GPIO 32 and GPIO 33 respectively.
+- **Magnetic input** on GPIO 25 is diagnostic only.
 
 ### Data Management
 - Saves hourly, daily, and show-specific vehicle counts to an SD card.
@@ -105,7 +106,7 @@ PlatformIO installs the same AsyncTCP 3.3.2 and ESPAsyncWebServer 3.6.0 versions
 1. **Hardware Requirements**:
    - ESP32 microcontroller (DOIT DevKit V1 recommended).
    - DHT22 sensor for temperature and humidity.
-   - Magnetic and beam sensors for vehicle detection.
+   - Two infrared beams for detection and a magnetic input for diagnostics.
    - OLED display (128x64 resolution).
    - SD card and reader module.
 

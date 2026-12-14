@@ -158,4 +158,6 @@ void callback(char* topic, byte* payload, unsigned int length) {
 
 void applyOperatingDetector(int alarmMs,int detectMs) {
     gateCounterTimeout=alarmMs;carDetectMS=detectMs;
+    // Use the setting in effect at each captured A, including queued vehicles.
+    captureWaitSetting(carDetectMS);
 }

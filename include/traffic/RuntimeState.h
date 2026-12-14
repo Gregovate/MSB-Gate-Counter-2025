@@ -7,13 +7,6 @@
 
 // Transitional shared state. Defined exactly once in RuntimeState.cpp.
 // Service ownership is documented in Modular_Firmware.md.
-enum GateDetectState {
-    WAITING_FOR_CAR,
-    BEAM_A_HIGH,
-    BOTH_BEAMS_HIGH,
-    CAR_DETECTED
-};
-
 extern String showStartDate;
 extern bool showStartDateValid;
 extern int showStartYear;
@@ -28,18 +21,10 @@ extern unsigned long lastKeepAliveMillis;
 extern char topic[60];
 extern char topicBase[60];
 extern const unsigned long debounceDelay;
-extern bool stableRawA;
-extern bool stableRawB;
-extern unsigned long lastRawAChangeMs;
-extern unsigned long lastRawBChangeMs;
-extern GateDetectState gateDetectState;
-extern unsigned long beamATripTime_ms;
-extern unsigned long bothBeamsBroken_ms;
 extern unsigned long lastCarDetected_ms;
 extern unsigned long firstBeamHealth_ms;
 extern unsigned long secondBeamHealth_ms;
 extern unsigned long timeBetweenCars_ms;
-extern bool carPresentFlag;
 extern bool gateStuckAlarmActive;
 extern unsigned long abFollow_ms;
 extern unsigned long timeToPassMS;
@@ -91,10 +76,6 @@ extern int totalShowCars;
 extern int inParkCars;
 extern int carCounterCars;
 extern int lastcarCounterCars;
-extern int beamAState;
-extern int lastBeamAState;
-extern int beamBState;
-extern int lastBeamBState;
 extern unsigned long triggerTime;
 extern unsigned long beamSensorAlarm;
 extern const unsigned long wifi_connectioncheckMillis;
