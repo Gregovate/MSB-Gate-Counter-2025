@@ -17,5 +17,6 @@
   "include/traffic/DeviceBrokerConfig.h": "0e3e366e141cc1acee7b6c7d01d7a36d1e905da63d7f35918bdc578fe1d89cee",
   "include/traffic/LivePassage.h": "af6394702826d8b2d0f7142b638d247078d01e92bdcb5648378053d291b6f5ac",
   "tests/magnetic_detector_20261214.json": "3eadcbace9ab5cb4db4f3502123d612fb15925511ee9bbeaff2e81d909312c44",
-  "tests/test_gate_passages.py": "e81502b00e8841ed03f0ae3e89e0193de33a6f539cc5babe2d871d66c6add2e9"
+  "tests/test_gate_passages.py": "e81502b00e8841ed03f0ae3e89e0193de33a6f539cc5babe2d871d66c6add2e9",
+  "tests/test_counter_parity.py": "bc266b6739fe80684dc4705f64e8297b8210119a5903adaa4ae19d311faa7e20"
 }

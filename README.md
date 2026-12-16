@@ -1,6 +1,6 @@
 # Gate Counter Project
 
-**Gate 2026.12.14.1** uses the [same vehicle detector as Car](docs/Shared_Counter_Firmware.md#shared-vehicle-detector). A starts the timer. Each qualified B release counts one exit, even when the following car is already at A. Gate keeps its separate delay for faster traffic. The delay now runs from A. Gate reads both pins directly between interrupts and reports captured changes on the original MQTT topics plus `Sensors/beamRaw`.
+**Gate 2026.12.14.1** uses `BeamTimeline` and `PassagePolicy` for exits. Car changed to a separate polling detector in 2026.12.14.3. The December 16 Car candidate changes entrance qualification. This branch updates only the comparison and test manifests for Gate. Gate firmware, GPIO modes, saved settings and exit behavior are unchanged. [Car and Gate comparison](docs/Shared_Counter_Firmware.md#shared-vehicle-detector)
 
 Firmware **2026.12.12.2** automatically clears an unconfirmed close when the saved files match flash. The counter frees verified journal space overnight and keeps a restart checkpoint. See [automatic cleanup and daily backups](docs/NightlyJournal.md) and the [rollover checks](docs/OPERATING_CONTRACT.md#verify-the-day-that-closed-202612121).
 
