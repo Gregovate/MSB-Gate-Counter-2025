@@ -274,3 +274,8 @@ void resetBeamDetectorAfterLoss() {
     firstBeamHealth_ms=secondBeamHealth_ms=0;
     abTimeoutLogged=false;
 }
+
+// Gate consumes its decisions synchronously in the foreground.
+bool recordingDecisionsIdle() {
+    return !passage.active;
+}

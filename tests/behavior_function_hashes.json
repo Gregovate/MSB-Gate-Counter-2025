@@ -1,6 +1,6 @@
 {
   "setup": "b95bdf450697fcc1b7e51a2322cbdfff65e42941e3e69398e58e3b4de61c7d1d",
-  "loop": "6c1935ed5704c9f70abddeb848c3d3fa5b74f2fc07de8588c78ac9b8cf30f83a",
+  "loop": "a6d2217bd0ad3f87687ef1ae142bea83b111c63984223359dcabf3a3b25ede2a",
   "initializeBeamCapture": "b775482d1a63e23838e07e41b3ede4c0f5b9b2d3e33c9e5eb768f9fb8dbbad02",
   "serviceBeamCapture": "e59ecd34baa3f5458bb2971a56a453e9d1b7ba5bbf82d69f03e2855a473fa2ed",
   "publishBeamCaptureHealth": "27d6e6797c9784f1481f995bd536f7894d4a4e0af0f79da86178a30768cb9b6b",
@@ -69,7 +69,7 @@
   "publishHourlySnapshot": "2845ed24ee32299eef3b440c6ed47820cb2c8e28efd41b76824207bec3bcfc58",
   "configureAdditionalWifiAccessPoints": "5b658e56bf999194665024e245a24760d0a16aba67a4e506a8e3a5b9c2ea140f",
   "setup_wifi": "fcc2055a7af2268051edce21344f0df7875ba599e7b314884d9b2b0eeb033ffe",
-  "MQTTreconnect": "c41574a66624736dab4652812171ccf2d69b9259e38de66b6dc4172b18227f2a",
+  "MQTTreconnect": "6b9bfc9dc208e80c23cdb27e3a09b0c9818264dffc90f2b35769d7ba1ade48db",
   "checkWiFiConnection": "365a3040480d4950e0186f5d3a806af32228f7dcf329686cba0defade2710cbe",
   "gateDevice": "e5d65fd41d2db6e87306389ab7ac5df51d3824a31393cc43208dce9b98c34810",
   "settingsToday": "93b8a81e97af2e11d5c0bfe41349233bb517fd3ded46830ed2eb89f376c3b1b8",
@@ -261,10 +261,14 @@
   "setSystem": "6458b05ea0f8ca4d3e1f5d200a4a3282d48652da8786c1227e7be614978a326a",
   "localStamp": "e4c68df6ed998fdb283e7891ae9d02b7f08cecbf5d94349f9b35f2ca9c98604c",
   "validPair": "dcf991bf8b6ef3e3b52023259dcec6eba0d17a98781e1f9c10f9d726570e31bc",
-  "worker": "a7f521f5ddac13e4433e5b03ebfd4ffa9355e7854c831db16ff9d92f177573d5",
+  "worker": "129e3853f9cc0d94f5cd902602d56cc9965bf9a56feec821bcd913598e07e6be",
   "sampleRtc": "dc155e929a096bf94109490d694cdf2143cc8a22d06c797970c96a877d9fcaff",
   "begin": "01fdcb2ddeaabd50adc36f3b816b94f5c4bfdb7672b4f20c6502221f68021ff2",
   "routes": "8253c5f6b795b5b2cac6387891c2e2fed1c8024da3f2fad448afb53bf5aa3aa4",
   "probeHold": "2eb279de7c852a001b46dae02bbf07d58c10274c9e67aacaeedee7c8d8dd6602",
-  "formatTimeStatus": "7bd7ef5a66f8f051357089c68b321dd9fcb142682d95bf12c01f3610761f1117"
+  "formatTimeStatus": "db7344c1494e3b913203eb64cf91e5727d38a64368e435fe2ecba7d5119996ad",
+  "recordingBeamsQuiet": "0db91d12c12ffe433a6a526dbb7cfe4deb932db3149b56a92838632edccb3eb7",
+  "clockMaintenanceMinute": "5427e7e42601f2d4176efc57170009745f88602ad5f791cd7a01cbdc0423c165",
+  "journalAllowsClockStep": "1ae5d421864e4512dd06554ebdd7678820940194885587e941f96b21708e90db",
+  "recordingDecisionsIdle": "bd3f1f930bd1d9ddbc5e5abc420f08cc2cb57bbf02c960af632de608e54be3e5"
 }
