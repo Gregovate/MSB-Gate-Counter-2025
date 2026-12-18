@@ -9,6 +9,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 2026.12.17.1 — Add live time servers, RTC fallback and time diagnostics.
  * 2026.12.14.1 — Use Car's passage policy, debounce and GPIO capture. Time each
  *                vehicle from A and count on its own qualified B release. Preserve
  *                an approaching vehicle's A timer while the lead car occupies B.
@@ -152,9 +153,10 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "2026.12.14.1";
+const char FWVersion[] = "2026.12.17.1";
 
 #include "traffic/Firmware.h"
+#include "traffic/ParkTime.h"
 #include "traffic/MagneticDiagnostics.h"
 #include "traffic/GateDec4Season.h"
 void setup() {
@@ -209,10 +211,9 @@ void setup() {
         rtcReady = true;   // GAL 25-11-22
     }
 
-    // Get NTP time from Time Server 
-    configTzTime("CST6CDT,M3.2.0,M11.1.0", ntpServer);
+    // Park time uses a separate worker. Recording remains on the DS3231.
+    parkTime::begin();
     initializeRecordingCalendar();
-    SetLocalTime();
     updateRecordingCalendar();
     serviceCountState();
     DateTime now = rtc.now();
@@ -290,6 +291,7 @@ void setup() {
     createAndInitializeHourlyFile(fileName5);
 
     // Initialize Server
+    parkTime::routes();
     setupServer();
 
     //on reboot, get totals saved on SD Card

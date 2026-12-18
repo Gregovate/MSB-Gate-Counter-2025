@@ -1,5 +1,7 @@
 # Gate Counter Project
 
+**Firmware Refactoring Part 4** — [Live time servers, status and RTC recording safeguards](docs/Part4-Time.md). Build this branch for Gate 2026.12.17.1. The detector notes below describe earlier releases.
+
 **Gate 2026.12.14.1** uses the [same vehicle detector as Car](docs/Shared_Counter_Firmware.md#shared-vehicle-detector). A starts the timer. Each qualified B release counts one exit, even when the following car is already at A. Gate keeps its separate delay for faster traffic. The delay now runs from A. Gate reads both pins directly between interrupts and reports captured changes on the original MQTT topics plus `Sensors/beamRaw`.
 
 Firmware **2026.12.12.2** automatically clears an unconfirmed close when the saved files match flash. The counter frees verified journal space overnight and keeps a restart checkpoint. See [automatic cleanup and daily backups](docs/NightlyJournal.md) and the [rollover checks](docs/OPERATING_CONTRACT.md#verify-the-day-that-closed-202612121).

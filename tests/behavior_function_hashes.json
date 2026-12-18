@@ -1,5 +1,5 @@
 {
-  "setup": "41b5cc89143503b60e4a9d00537193c49015522f219e9d61276787c49c042e1a",
+  "setup": "5f2fe305121c62c7e84f1e78ad17e9b67ae9c05ed602575f74b64c8d72cd562d",
   "loop": "6c1935ed5704c9f70abddeb848c3d3fa5b74f2fc07de8588c78ac9b8cf30f83a",
   "initializeBeamCapture": "b775482d1a63e23838e07e41b3ede4c0f5b9b2d3e33c9e5eb768f9fb8dbbad02",
   "serviceBeamCapture": "e59ecd34baa3f5458bb2971a56a453e9d1b7ba5bbf82d69f03e2855a473fa2ed",
@@ -7,7 +7,7 @@
   "setCountEventMillis": "494a9945c3a806544d15b9ebe30b36070a8ae96a11676db3cf36c16ffb763043",
   "clearCountEventTime": "3fa62bea710c4a8811d97d6743ef3d907ecf5583cd82bae1008ed841c80e5b79",
   "countEventClockValid": "516ec8775b085f0eaafe4c5e6b13732cc6371c097ffb87f808e26517c10690fb",
-  "SetLocalTime": "f2e9662d99e9af93794fdff67ac400016085c762f0b6c09f4da749287a9e888c",
+  "SetLocalTime": "06425fc63e6c4c92d983d5b8c155142ed91d2b7c9fac22f3133a4af2a406c643",
   "determineSeasonYear": "b581bef342522b7e555cdfb79d52fe7389faf8841c7e63447b5a21ee0c97beea",
   "computeDaysRunningFromStart": "7aa2f24e914cb1c593282ac2a782e81d0d3b6a9af6f4a783522f3ae736008f7f",
   "timeTriggeredEvents": "a792b0d610bea7e791d966a6df78f94ee92914dc707cd0ba12fcefb5c577c537",
@@ -98,7 +98,7 @@
   "recordingDaysRunning": "e5591a1580ff8a729965ecd1ade2517eef0f1062447caf672420c004e6b21690",
   "recordingShowSeasonActive": "710176a22bd3172be4335ff862cf22ceab3e8641eb9ecd337d6c9be0dc83e66b",
   "noteNetworkClock": "9746c106dbf97c3eaff080c3de054f0bacb12e15dcf41cb99f1fadd3d8b71e11",
-  "updateRecordingCalendar": "9036c55214dc744e14cef9553a66fcca3a514aaf2d7e693e6cd2a05a168ccf81",
+  "updateRecordingCalendar": "774acdfa6eded8bd0c799a0612a5f605e79c0205b1b08178e0561891f38f4866",
   "publishRecordingCalendar": "45287f2efef32116766af3fd7a7f13ee1d9c0d5f8aa934e10d8fb43e451b78f5",
   "recordingPathWritable": "bf8ffcd7d553c5c453d6abc3218b2c2f3453745785e2b4377d93c0ae9b780c24",
   "recordingMkdir": "d150e479bac3ae33da56ab6a424650c9aede2d9af89c9815f6d761e609733e60",
@@ -257,5 +257,12 @@
   "observeGateAlarm": "102ee8dc3526767f447fb195653a4a9c4ccd6f17799a77e3ff5745ce076bc7bc",
   "livePassageStartFailed": "754ed73c10c7613e320e8a6ac9498cfbd9aede369b37119fc1dbae9a01e8b126",
   "publishCurrentBeamLevels": "8e309ba65f366be789f607281299c179d66c4d87fa418f0b60893b80f57bc8fe",
-  "nextRawBeamSample": "914bcc77befe6e90b828f8ee648aa4ab417de361637751508cff02660f504144"
+  "nextRawBeamSample": "914bcc77befe6e90b828f8ee648aa4ab417de361637751508cff02660f504144",
+  "setSystem": "6458b05ea0f8ca4d3e1f5d200a4a3282d48652da8786c1227e7be614978a326a",
+  "localStamp": "e4c68df6ed998fdb283e7891ae9d02b7f08cecbf5d94349f9b35f2ca9c98604c",
+  "validPair": "dcf991bf8b6ef3e3b52023259dcec6eba0d17a98781e1f9c10f9d726570e31bc",
+  "worker": "a7f521f5ddac13e4433e5b03ebfd4ffa9355e7854c831db16ff9d92f177573d5",
+  "sampleRtc": "dc155e929a096bf94109490d694cdf2143cc8a22d06c797970c96a877d9fcaff",
+  "begin": "01fdcb2ddeaabd50adc36f3b816b94f5c4bfdb7672b4f20c6502221f68021ff2",
+  "routes": "8edb6be6e614c3099358e5e8e03c1f974838f15a7c9b608681697c8a10ae99cd"
 }
