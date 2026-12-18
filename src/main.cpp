@@ -9,6 +9,7 @@
  * Older original history is preserved in docs/Firmware_History.md.
  *
  * CHANGELOG — newest first
+ * 2026.12.18.1 — Guard the board role before storage and recover SD holds before opening.
  * 2026.12.17.1 — Add live time servers, RTC fallback and time diagnostics.
  * 2026.12.14.1 — Use Car's passage policy, debounce and GPIO capture. Time each
  *                vehicle from A and count on its own qualified B release. Preserve
@@ -153,14 +154,25 @@
  */
 #include "traffic/NightlyCsv.h"
 #include "traffic/FirmwareVersion.h"
-const char FWVersion[] = "2026.12.17.1";
+const char FWVersion[] = "2026.12.18.1";
 
 #include "traffic/Firmware.h"
 #include "traffic/ParkTime.h"
+#include "traffic/CounterBootGuard.h"
 #include "traffic/MagneticDiagnostics.h"
 #include "traffic/GateDec4Season.h"
 void setup() {
     Serial.begin(115200);
+    // Reject cross-flashes before pins, SD, journal or production session setup.
+#ifdef MQTT_PUB_ENTER_CARS
+    const auto boardRole=counterBoot::Car;
+#else
+    const auto boardRole=counterBoot::Gate;
+#endif
+    if (!counterBoot::allow(boardRole)) {
+        Serial.println("BOARD ROLE UNVERIFIED - storage locked; restore correct firmware via USB");
+        for (;;) delay(1000);
+    }
     // Use the installed Gate input mode before enabling interrupts. Do not
     // reconfigure the pins once the capture service owns them.
     pinMode(beamAPin, INPUT);
